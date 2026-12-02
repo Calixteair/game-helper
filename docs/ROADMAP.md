@@ -20,7 +20,14 @@ Manifest MV3, arborescence, README, injection sur `kahoot.it`.
 - Relecture critique (14 constats corrigés, dont signes « -8 » vs « 8 », entités HTML, questions au texte répété) :
   mesuré sur 230 questions de vrais quiz publics, 230 tuiles correctes, 0 faux à 100 %.
 - `/simplify` : cache négatif (quiz privé non réinterrogé), recherches parallèles, une seule règle « nouvelle partie ».
-- **Sortie** : 🔜 **ton test en partie réelle** → retours avant de continuer.
+- **Sortie** : ✅ testé en parties réelles (voir ci-dessous).
+
+## ✅ Jalon 2bis — Parties réelles (2026-12-02)
+- Solo 8/8 · challenge 14/14 · classic + ID manuel 14/14 · classic + texte sur l'appareil 13/14 (1 abstention) — **0 réponse fausse**.
+- Corrigé en route : hôte `create.kahoot.it` non couvert, « Vrai/Faux » localisés, libellés de forme des tuiles
+  (« Triangle rouge ») pris pour du texte, option `randomAnswers` exploitée (50 % → 80 %).
+- Constat : en classic pur, le joueur ne reçoit ni ID ni titre du quiz → ID manuel ou IA (jalon 3).
+- Scripts `npm run live*` réutilisables pour revalider après un changement du front Kahoot.
 
 ## 🔜 Jalon 3 — Fallback IA (v2a)
 - `lib/llm.js` avec un **toggle à trois fournisseurs** :
@@ -33,6 +40,7 @@ Manifest MV3, arborescence, README, injection sur `kahoot.it`.
 - Popup : choix du fournisseur, clés dans `chrome.storage.local`, URL / modèle.
 - Mesurer la latence réelle par fournisseur et choisir un défaut rapide (en QCM, la vitesse compte plus que la puissance).
 - Lecture des questions sans texte DOM : l'IA n'a rien à lire en classic pur → afficher « pas de texte » plutôt que deviner.
+- Jumble (`draggable-jumble-card-N`) : afficher l'ordre attendu dans le badge.
 
 ## ⏳ Jalon 4 — Auto-clic (v2b)
 - Clic programmatique sur la tuile, **délai aléatoire réglable** (ex. 800–2500 ms).

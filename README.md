@@ -45,17 +45,27 @@ emprunter les réponses d'un autre quiz.
 4. Rejoindre une partie sur `https://kahoot.it`.
 
 Après une mise à jour du code : bouton ↻ sur la carte de l'extension, **puis recharger l'onglet Kahoot**.
+⚠️ Vécu en test : sans ↻, Chromium peut garder en cache l'**ancien service worker** de l'extension
+(les nouveaux messages sont alors ignorés en silence).
 
-## Usage selon le mode de jeu
+## Usage selon le mode de jeu — testé en parties réelles (2026-12-02)
 
-| Mode | Ce qui se passe |
-|---|---|
-| **Solo** (`kahoot.it/solo?quizId=…` ou `create.kahoot.it/solo?…`) | ID dans l'URL → réponses exactes. **Testé en partie réelle : 8/8.** |
-| **Challenge / devoir** (`kahoot.it/challenge/…`) | Le challenge est lu via `rest/challenges/…` → ID du quiz automatique → réponses exactes. |
-| **Questions affichées sur ton appareil** | Texte question + choix lus dans le DOM → match exact, même si les réponses sont mélangées. |
-| **Classic** (questions projetées, tuiles colorées seules) | Si l'ID ou le titre du quiz passe dans le WebSocket → réponse par numéro de question (≤ 80 %). Sinon, colle l'ID dans le popup (lien `create.kahoot.it/details/…` accepté). |
+| Mode | Ce que voit l'extension | Résultat mesuré |
+|---|---|---|
+| **Solo** (`kahoot.it/solo?quizId=…`, `create.kahoot.it/solo?…`) | ID dans l'URL | **8/8 justes, 100 %** (dont vrai/faux et sélection multiple ; 2 jumbles ignorés) |
+| **Challenge / devoir** (PIN → `kahoot.it/solo/<challenge>`) | ID capté dans la réponse REST du challenge | **14/14 justes, 100 %** |
+| **Classic + « questions sur l'appareil »** | Texte question + choix → recherche publique | **13/14 justes, 1 sans réponse, 0 fausse** (1re question trop générique pour retrouver le quiz) |
+| **Classic + ID collé dans le popup** | Index de question (WebSocket) + ordre des tuiles | **14/14 justes, 80 %** (ordre garanti car l'hôte n'a pas activé le mélange) |
+| **Classic pur, sans ID** | Rien qui identifie le quiz | **Pas de réponse** (honnête, aucune réponse inventée) |
 
-Un quiz **privé** n'est pas lisible par l'API : seule l'IA (v2) pourra aider.
+**Classic pur — prouvé sur trames réelles :** le joueur ne reçoit **jamais** l'ID ni le titre du quiz
+(seulement un `gameId` de session, l'index, le nombre de questions ; `game-title` affiche « Question N »).
+La bonne réponse (`correctChoices`) n'arrive qu'**après** avoir répondu. Il faut donc coller l'ID dans le popup
+(lien `create.kahoot.it/details/…` accepté) — ou que l'hôte active « questions sur l'appareil ».
+Si l'hôte active le **mélange des réponses** (`gameOptions.randomAnswers`), la confiance retombe à 50 %
+avec un ID manuel (l'ordre des tuiles n'est plus celui du quiz) ; sinon elle monte à 80 %.
+
+Un quiz **privé** ou **premium** (AccessPass) n'est pas lisible par l'API : seule l'IA (v2) pourra aider.
 
 ## Architecture
 
@@ -75,7 +85,13 @@ Zéro dépendance à l'exécution. `playwright` sert uniquement au test E2E.
 npm test          # 33 tests unitaires (node --test), hors ligne
 npm run smoke     # contre la vraie API Kahoot : source ID + recherche
 npm run e2e       # extension réelle dans Chromium headless : 4 scénarios de jeu simulés sous kahoot.it (vraie API) + popup
-npm run live [quizId] [host]   # PARTIE SOLO RÉELLE jouée en headless, chaque surlignage vérifié (KH_DEBUG=1 : journal des écrans)
+npm run live [quizId] [host]   # PARTIE SOLO RÉELLE jouée en headless, chaque surlignage vérifié
+npm run live:login             # une fois : se connecter à Kahoot (fenêtre visible) pour pouvoir héberger
+npm run live:classic [quizId]  # PARTIE CLASSIC RÉELLE : onglet hôte + onglet joueur avec l'extension
+                               #   KH_MANUAL=1 (ID dans le popup), KH_DEVICE_TEXT=1 (questions sur l'appareil),
+                               #   KH_HEADLESS=1, KH_MAX_Q=n, KH_WS_DUMP=fichier (trames WebSocket du joueur)
+npm run live:challenge <pin>   # CHALLENGE RÉEL (créé via « Envoyer » sur la page du quiz)
+# KH_DEBUG=1 sur tous les live : journal des écrans, traces de l'extension, captures finales
 ```
 
 `npm run e2e` utilise le Chromium Playwright le plus récent en cache (`CHROMIUM=/chemin/chrome` pour forcer).
@@ -104,7 +120,8 @@ Google Chrome « stable » ignore `--load-extension` depuis la v137 : il faut un
 - **Jumble** (remettre dans l'ordre) : pas encore pris en charge (tuiles `draggable-jumble-card-N`).
 - Vrai/Faux : l'API stocke `True/False`, l'écran affiche la langue de l'interface ; les traductions courantes sont reconnues.
 - **Testé** : logique en unitaire, API réelle, extension réelle dans Chromium sur une page simulée.
-  **Testé en partie solo réelle** (8/8, dont vrai/faux et sélection multiple). Classic multijoueur et challenge : à venir.
+  **Testé en parties réelles** : solo, challenge, classic (avec et sans ID / texte sur l'appareil) — voir le tableau plus haut.
+  Au total : 0 réponse fausse affichée.
 
 ## Licence
 

@@ -6,7 +6,10 @@
     "test": "node --test test/*.test.js",
     "smoke": "node scripts/smoke-live.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "live": "node scripts/live-solo.mjs"
+    "live": "node scripts/live-solo.mjs",
+    "live:classic": "node scripts/live-classic.mjs",
+    "live:login": "node scripts/live-login.mjs",
+    "live:challenge": "node scripts/live-challenge.mjs"
   },
   "devDependencies": {
     "playwright": "^1.65.2"

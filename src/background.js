@@ -82,7 +82,8 @@ async function onChallenge({ ref }, tabId) {
 async function onQuestion(payload, tabId) {
   const [settings, ctx] = await Promise.all([getSettings(), getCtx(tabId)]);
   if (!settings.enabled) return { disabled: true };
-  const probe = sanitizeQuestion(payload);
+  // Mélange des réponses désactivé par l'hôte : l'ordre des tuiles est celui du quiz.
+  const probe = { ...sanitizeQuestion(payload), orderFixed: ctx.answerOrderFixed === true };
   await restorePrimed(tabId, ctx);
   const result = await solver.solve({ ...ctx, manualQuizId: settings.manualQuizId }, probe);
   const patch = { last: { ...result, question: probe.text, index: probe.index, at: Date.now() } };
@@ -109,6 +110,8 @@ async function onQuizTitle({ title }, tabId) {
 }
 
 const handlers = {
+  'game-options': ({ randomAnswers }, tabId) =>
+    typeof randomAnswers === 'boolean' ? patchCtx(tabId, { answerOrderFixed: !randomAnswers }) : { ignored: true },
   'quiz-id': onQuizId,
   'quiz-title': onQuizTitle,
   challenge: onChallenge,
@@ -129,7 +132,10 @@ function resolveTabId(message, sender) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const handler = Object.hasOwn(handlers, message?.type) ? handlers[message.type] : null;
   const tabId = resolveTabId(message, sender);
-  if (sender.id !== chrome.runtime.id || !handler || tabId === null) return false;
+  if (sender.id !== chrome.runtime.id || !handler || tabId === null) {
+    console.debug('[kahoot-helper] message ignoré', message?.type, { handler: Boolean(handler), tabId });
+    return false;
+  }
   Promise.resolve()
     .then(() => handler(message.payload ?? {}, tabId))
     .then((result) => sendResponse({ ok: true, result }))

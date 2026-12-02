@@ -35,6 +35,14 @@ const SCENARIOS = [
     expect: { tiles: [], badge: /^Pas de réponse/ },
   },
   {
+    name: 'Classic sans mélange (gameOptions.randomAnswers=false) : ordre fiable, 80 %',
+    wsStart: { gameOptions: { randomAnswers: false } },
+    ws: { questionIndex: 3, quizId: QUIZ_ID },
+    title: '',
+    tiles: ['', '', '', ''],
+    expect: { tileIndexFromQuiz: 3, badge: /ID auto · 80 %/ },
+  },
+  {
     name: 'Classic : ID connu mais tuiles sans texte (index seul)',
     ws: { questionIndex: 3, quizId: QUIZ_ID },
     title: '',
@@ -45,16 +53,22 @@ const SCENARIOS = [
 
 function mockPage(scenario) {
   const tiles = scenario.tiles
-    .map((text, i) => `<button data-functional-selector="answer-${i}">${text}</button>`)
+    // Structure réelle : libellé de forme caché + texte du choix dans question-choice-text-N (absent en classic).
+    .map((text, i) => `<button data-functional-selector="answer-${i}"><span class="sr">Forme ${i}</span>${
+      text ? `<span data-functional-selector="question-choice-text-${i}">${text}</span>` : ''}</button>`)
     .join('');
   return `<!doctype html><html><body>
   <script>
-    const sc = ${JSON.stringify({ ws: scenario.ws, rest: scenario.rest })};
+    const sc = ${JSON.stringify({ ws: scenario.ws, wsStart: scenario.wsStart, rest: scenario.rest })};
     if (sc.rest) fetch('/rest/e2e-info');
     if (sc.ws) {
       const socket = new WebSocket('wss://127.0.0.1:9/cometd');
-      const frame = [{ channel: '/service/player', data: { id: 2, content: JSON.stringify(sc.ws) } }];
-      setTimeout(() => socket.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(frame), origin: 'wss://kahoot.it' })), 200);
+      const emit = (id, content, delay) => setTimeout(() => socket.dispatchEvent(new MessageEvent('message', {
+        data: JSON.stringify([{ channel: '/service/player', data: { id, content: JSON.stringify(content) } }]),
+        origin: 'wss://kahoot.it',
+      })), delay);
+      if (sc.wsStart) emit(9, sc.wsStart, 100);
+      emit(2, sc.ws, 250);
     }
     setTimeout(() => {
       document.body.insertAdjacentHTML('beforeend',
@@ -71,7 +85,11 @@ async function runScenario(context, scenario, expectedQuiz) {
   });
   const page = await context.newPage();
   await page.goto('https://kahoot.it/e2e');
-  await page.waitForSelector('#kh-badge', { timeout: 15_000 });
+  // Le surlignage attendu (ou, si on n'en attend aucun, le badge) ; laisse le temps aux relances de
+  // l'extension si l'API Kahoot (réelle) répond lentement.
+  const expectsHighlight = scenario.expect.tiles ? scenario.expect.tiles.length > 0 : true;
+  await page.waitForSelector(expectsHighlight ? '.kh-correct' : '#kh-badge', { timeout: 20_000 }).catch(() => {});
+  await page.waitForSelector('#kh-badge', { timeout: 5_000 });
   const badge = await page.textContent('#kh-badge');
   const highlighted = await page.$$eval('.kh-correct', (els) => els.map((el) => el.getAttribute('data-functional-selector')));
   await page.close();

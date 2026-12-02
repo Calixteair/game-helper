@@ -39,7 +39,8 @@ function buildResult(quiz, match, probe, source) {
   if (!answers.length) {
     return outcome({ ...base, answers: [], texts, reason: `Type « ${question.type} » sans bonne réponse exploitable` });
   }
-  return outcome({ ...base, answers, texts, confidence: confidenceOf(matchedBy, byText) });
+  // Ordre garanti (hôte sans mélange des réponses) : placer par l'ordre est aussi sûr que par le texte.
+  return outcome({ ...base, answers, texts, confidence: confidenceOf(matchedBy, byText || probe.orderFixed === true) });
 }
 
 function noAnswer(errors) {
@@ -117,7 +118,7 @@ export function createSolver({ fetchFn = fetch, now = Date.now } = {}) {
 
   /**
    * @param ctx   {autoQuizId?, manualQuizId?, foundQuizId?, quizTitle?}
-   * @param probe {index?, text?, choices?: string[]}
+   * @param probe {index?, text?, choices?: string[], orderFixed?: boolean}
    */
   async function solve(ctx, probe) {
     const errors = [];

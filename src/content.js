@@ -8,6 +8,9 @@
     answer: '[data-functional-selector^="answer-"]',
     title: '[data-functional-selector="block-title"], [data-functional-selector="question-title"]',
     counter: '[data-functional-selector="question-index-counter"]',
+    // Texte réel d'un choix. Les tuiles classic n'en ont pas : leur innerText est un libellé de forme
+    // pour lecteurs d'écran (« Triangle rouge »…), qu'il ne faut surtout pas prendre pour une réponse.
+    choiceText: '[data-functional-selector^="question-choice-text-"]',
   };
   const ANSWER_ID_RE = /^answer-\d+$/;
   // Pages d'accueil / saisie du PIN : y revenir = nouvelle partie, on oublie l'état de la précédente.
@@ -58,10 +61,11 @@
     if (!fromKahoot || event.source !== window || event.origin !== location.origin) return;
     const { source, type, payload } = event.data ?? {};
     if (source !== PAGE_TAG || !payload || typeof payload !== 'object') return;
+    console.debug('[kahoot-helper] page →', type, payload);
     if (type === 'question') {
       lastWsQuestion = mergeWsQuestion(lastWsQuestion, payload);
       scheduleScan();
-    } else if (type === 'quiz-id' || type === 'quiz-title') {
+    } else if (type === 'quiz-id' || type === 'quiz-title' || type === 'game-options') {
       send(type, payload);
     }
   });
@@ -109,7 +113,7 @@
   function buildProbe(tiles) {
     const ws = lastWsQuestion ?? {};
     const domText = document.querySelector(SELECTORS.title)?.innerText?.trim();
-    const domChoices = tiles.map((el) => el.innerText.trim());
+    const domChoices = tiles.map((el) => el.querySelector(SELECTORS.choiceText)?.innerText.trim() ?? '');
     return {
       index: Number.isInteger(ws.index) ? ws.index : readCounterIndex(),
       text: domText || ws.text || '',

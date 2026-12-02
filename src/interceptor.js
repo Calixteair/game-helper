@@ -8,7 +8,7 @@
   const TITLE_KEYS = ['quizTitle', 'quizName'];
   const INDEX_KEYS = ['questionIndex', 'gameBlockIndex'];
   // Préfiltre : une trame qui ne mentionne aucune de ces clés n'est même pas parsée (keepalive, compteurs…).
-  const INTERESTING_RE = new RegExp([...ID_KEYS, ...TITLE_KEYS, ...INDEX_KEYS].join('|'));
+  const INTERESTING_RE = new RegExp([...ID_KEYS, ...TITLE_KEYS, ...INDEX_KEYS, 'randomAnswers'].join('|'));
   const REPOST_AFTER_MS = 5000;
   const MAX_DEPTH = 8;
   const MAX_FRAME = 500_000;
@@ -40,6 +40,10 @@
     for (const key of ID_KEYS) {
       const match = typeof node[key] === 'string' && node[key].match(UUID_RE);
       if (match) postOnce('quiz-id', match[0].toLowerCase(), { quizId: match[0].toLowerCase() });
+    }
+    // Trame de démarrage : l'hôte a-t-il activé le mélange des réponses ?
+    if (typeof node.gameOptions?.randomAnswers === 'boolean') {
+      postOnce('game-options', String(node.gameOptions.randomAnswers), { randomAnswers: node.gameOptions.randomAnswers });
     }
     for (const key of TITLE_KEYS) {
       if (typeof node[key] === 'string' && node[key].trim()) postOnce('quiz-title', node[key], { title: node[key] });

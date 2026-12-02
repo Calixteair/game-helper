@@ -128,3 +128,12 @@ test('résultat : fiabilité et libellé portés par le solver (pas recalculés 
   assert.equal(weak.reliable, false);
   assert.equal((await createSolver({ fetchFn: fakeFetch({}) }).solve({}, {})).sourceLabel, 'aucune source');
 });
+
+test('classic sans mélange des réponses (orderFixed) : placement par l’ordre jugé fiable', async () => {
+  const solver = createSolver({ fetchFn: fakeFetch({}) });
+  solver.prime(QUIZ_ID, parseQuiz(quizJson));
+  const shuffledUnknown = await solver.solve({ manualQuizId: QUIZ_ID }, { index: 3 });
+  const fixed = await solver.solve({ manualQuizId: QUIZ_ID }, { index: 3, orderFixed: true });
+  assert.deepEqual([shuffledUnknown.confidence, shuffledUnknown.reliable], [0.5, false]);
+  assert.deepEqual([fixed.confidence, fixed.reliable, fixed.texts[0]], [0.8, true, 'Austria']);
+});
