@@ -1,0 +1,77 @@
+{
+  "uuid": "a4bcfee7-c296-41f5-bba0-db8df68ad82d",
+  "title": "Capitals in Europe",
+  "questions": [
+    {
+      "type": "quiz",
+      "question": "In which country is Prague the capital?",
+      "choices": [
+        {
+          "answer": "Austria",
+          "correct": false
+        },
+        {
+          "answer": "Poland",
+          "correct": false
+        },
+        {
+          "answer": "Serbia",
+          "correct": false
+        },
+        {
+          "answer": "Czechia",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "type": "pin_it",
+      "question": "In which country is Paris the capital? Place the pin!",
+      "choices": []
+    },
+    {
+      "type": "quiz",
+      "question": "In which country is Lisbon the capital?",
+      "choices": [
+        {
+          "answer": "Gibraltar",
+          "correct": false
+        },
+        {
+          "answer": "Portugal",
+          "correct": true
+        },
+        {
+          "answer": "Spain",
+          "correct": false
+        },
+        {
+          "answer": "San Marino",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "question": "In which country is Vienna the capital?",
+      "choices": [
+        {
+          "answer": "Switzerland",
+          "correct": false
+        },
+        {
+          "answer": "Austria",
+          "correct": true
+        },
+        {
+          "answer": "Hungary",
+          "correct": false
+        },
+        {
+          "answer": "Slovakia",
+          "correct": false
+        }
+      ]
+    }
+  ]
+}

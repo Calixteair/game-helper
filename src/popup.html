@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Kahoot Helper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Kahoot Helper <span class="tag">POC v0.1</span></h1>
+    <label class="switch" title="Activer / désactiver">
+      <input type="checkbox" id="enabled">
+      <span>Actif</span>
+    </label>
+  </header>
+
+  <section>
+    <h2>Partie en cours</h2>
+    <dl>
+      <dt>Quiz</dt><dd id="quiz">—</dd>
+      <dt>Dernière question</dt><dd id="question">—</dd>
+      <dt>Réponse</dt><dd id="answer">—</dd>
+    </dl>
+    <p id="hint" class="muted"></p>
+  </section>
+
+  <section>
+    <h2>ID de quiz manuel</h2>
+    <form id="manual-form">
+      <input id="manual-id" type="text" placeholder="UUID ou lien create.kahoot.it/details/…" autocomplete="off" spellcheck="false">
+      <div class="row">
+        <button type="submit">Enregistrer</button>
+        <button type="button" id="manual-clear" class="secondary">Effacer</button>
+      </div>
+      <p id="manual-status" class="muted"></p>
+    </form>
+  </section>
+
+  <section>
+    <h2>Mode</h2>
+    <label class="radio"><input type="radio" name="mode" value="hint" checked> Indication (surlignage)</label>
+    <label class="radio disabled"><input type="radio" name="mode" value="click" disabled> Auto-clic <span class="tag">v2</span></label>
+  </section>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
