@@ -3,22 +3,37 @@
   "name": "Kahoot Helper (POC)",
   "version": "0.1.0",
   "description": "POC : surligne la bonne réponse Kahoot (API quiz publique, recherche, IA en v2).",
-  "permissions": ["storage"],
-  "host_permissions": ["https://kahoot.it/*", "https://create.kahoot.it/*"],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://kahoot.it/*",
+    "https://create.kahoot.it/*"
+  ],
   "background": {
     "service_worker": "src/background.js",
     "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["https://kahoot.it/*"],
-      "js": ["src/interceptor.js"],
+      "matches": [
+        "https://kahoot.it/*",
+        "https://create.kahoot.it/*"
+      ],
+      "js": [
+        "src/interceptor.js"
+      ],
       "world": "MAIN",
       "run_at": "document_start"
     },
     {
-      "matches": ["https://kahoot.it/*"],
-      "js": ["src/content.js"],
+      "matches": [
+        "https://kahoot.it/*",
+        "https://create.kahoot.it/*"
+      ],
+      "js": [
+        "src/content.js"
+      ],
       "run_at": "document_start"
     }
   ],

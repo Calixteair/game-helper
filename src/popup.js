@@ -34,7 +34,7 @@ function renderLast(last) {
 
 async function refreshStatus() {
   const tab = await activeTab();
-  if (!tab?.url?.startsWith('https://kahoot.it/')) {
+  if (!/^https:\/\/(create\.)?kahoot\.it\//.test(tab?.url ?? '')) {
     $('hint').textContent = 'Ouvre une partie sur kahoot.it pour voir le statut.';
     return;
   }

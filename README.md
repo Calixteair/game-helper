@@ -50,6 +50,7 @@ Après une mise à jour du code : bouton ↻ sur la carte de l'extension, **puis
 
 | Mode | Ce qui se passe |
 |---|---|
+| **Solo** (`kahoot.it/solo?quizId=…` ou `create.kahoot.it/solo?…`) | ID dans l'URL → réponses exactes. **Testé en partie réelle : 8/8.** |
 | **Challenge / devoir** (`kahoot.it/challenge/…`) | Le challenge est lu via `rest/challenges/…` → ID du quiz automatique → réponses exactes. |
 | **Questions affichées sur ton appareil** | Texte question + choix lus dans le DOM → match exact, même si les réponses sont mélangées. |
 | **Classic** (questions projetées, tuiles colorées seules) | Si l'ID ou le titre du quiz passe dans le WebSocket → réponse par numéro de question (≤ 80 %). Sinon, colle l'ID dans le popup (lien `create.kahoot.it/details/…` accepté). |
@@ -71,9 +72,10 @@ Zéro dépendance à l'exécution. `playwright` sert uniquement au test E2E.
 ## Tests
 
 ```bash
-npm test          # 32 tests unitaires (node --test), hors ligne
+npm test          # 33 tests unitaires (node --test), hors ligne
 npm run smoke     # contre la vraie API Kahoot : source ID + recherche
 npm run e2e       # extension réelle dans Chromium headless : 4 scénarios de jeu simulés sous kahoot.it (vraie API) + popup
+npm run live [quizId] [host]   # PARTIE SOLO RÉELLE jouée en headless, chaque surlignage vérifié (KH_DEBUG=1 : journal des écrans)
 ```
 
 `npm run e2e` utilise le Chromium Playwright le plus récent en cache (`CHROMIUM=/chemin/chrome` pour forcer).
@@ -99,8 +101,10 @@ Google Chrome « stable » ignore `--load-extension` depuis la v137 : il faut un
 - **Recherche** : l'index Kahoot porte sur titre + description, pas sur le texte des questions.
   Deux quiz homonymes en mode « numéro seul » restent ambigus (confiance plafonnée à 50 %).
 - **Questions sans bonne réponse** (sondage, nuage de mots, « place le pin »…) : signalées, pas devinées.
+- **Jumble** (remettre dans l'ordre) : pas encore pris en charge (tuiles `draggable-jumble-card-N`).
+- Vrai/Faux : l'API stocke `True/False`, l'écran affiche la langue de l'interface ; les traductions courantes sont reconnues.
 - **Testé** : logique en unitaire, API réelle, extension réelle dans Chromium sur une page simulée.
-  **Pas encore testé dans une vraie partie** : c'est l'objet du point de feedback v1.
+  **Testé en partie solo réelle** (8/8, dont vrai/faux et sélection multiple). Classic multijoueur et challenge : à venir.
 
 ## Licence
 

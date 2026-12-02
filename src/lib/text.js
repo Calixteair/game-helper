@@ -25,6 +25,18 @@ export function strict(text) {
   return String(text ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+// L'API stocke « True / False », mais Kahoot les affiche dans la langue de l'interface.
+const BOOLEAN_ALIASES = new Map([
+  ...['true', 'vrai', 'verdadero', 'verdadeiro', 'wahr', 'vero', 'waar', 'prawda', 'sant'].map((w) => [w, 'true']),
+  ...['false', 'faux', 'falso', 'falsch', 'onwaar', 'fałsz', 'usant'].map((w) => [w, 'false']),
+]);
+
+/** Forme stricte d'un CHOIX : comme strict(), avec Vrai/Faux ramenés à true/false. */
+export function canonical(text) {
+  const form = strict(text);
+  return BOOLEAN_ALIASES.get(form) ?? form;
+}
+
 /**
  * Forme lâche (sans accents ni ponctuation) : utile pour retrouver une question,
  * mais ambiguë pour désigner une tuile (« -5 » et « 5 » se confondent).

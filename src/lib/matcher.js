@@ -2,7 +2,7 @@
 // aux tuiles affichées. L'hôte peut mélanger l'ordre des réponses : on préfère toujours le texte,
 // mais on n'affirme jamais une tuile sur une correspondance ambiguë.
 
-import { normalize, similarity, strict } from './text.js';
+import { canonical, normalize, similarity, strict } from './text.js';
 
 const FUZZY_THRESHOLD = 0.75;
 
@@ -57,16 +57,16 @@ export function findQuestion(quiz, probe, { allowIndex = true } = {}) {
 export function choicesAgree(question, visibleChoices = []) {
   const visible = visibleChoices.filter((text) => strict(text));
   if (!visible.length) return true;
-  const strictSet = new Set(question.choices.map((c) => strict(c.text)));
+  const strictSet = new Set(question.choices.map((c) => canonical(c.text)));
   const looseSet = new Set(question.choices.map((c) => normalize(c.text)).filter(Boolean));
-  return visible.every((text) => strictSet.has(strict(text)) || looseSet.has(normalize(text)));
+  return visible.every((text) => strictSet.has(canonical(text)) || looseSet.has(normalize(text)));
 }
 
 // --- Tuiles ---
 
 /** Indice de la tuile qui affiche ce choix, ou -1 si absent OU ambigu. */
 function placeChoice(choiceText, question, visible) {
-  const exact = indexesWhere(visible, (v) => strict(v) === strict(choiceText));
+  const exact = indexesWhere(visible, (v) => canonical(v) === canonical(choiceText));
   if (exact.length === 1) return exact[0];
   const loose = normalize(choiceText);
   if (!loose || exact.length > 1) return -1;

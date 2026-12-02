@@ -3,10 +3,11 @@
 // Usage : npm run e2e   (variable CHROMIUM=/chemin/vers/chrome pour forcer un binaire)
 
 import { chromium } from 'playwright';
-import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
-import { tmpdir, homedir } from 'node:os';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { QUIZ_ID } from '../test/helpers.js';
+import { findChromium } from './chromium.mjs';
 
 const EXT = resolve(import.meta.dirname, '..');
 
@@ -60,14 +61,6 @@ function mockPage(scenario) {
         '<h1 data-functional-selector="block-title">${scenario.title}</h1>' + ${JSON.stringify(tiles)});
     }, 600);
   </script></body></html>`;
-}
-
-function findChromium() {
-  if (process.env.CHROMIUM) return process.env.CHROMIUM;
-  const cache = join(homedir(), '.cache/ms-playwright');
-  const dirs = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse();
-  if (!dirs.length) throw new Error('Aucun Chromium Playwright en cache : npx playwright install chromium');
-  return join(cache, dirs[0], 'chrome-linux64/chrome');
 }
 
 async function runScenario(context, scenario, expectedQuiz) {

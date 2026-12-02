@@ -2,7 +2,7 @@
 // lit les tuiles affichées et surligne la bonne réponse. Aucun accès réseau ici.
 (() => {
   const PAGE_TAG = 'kahoot-helper-page';
-  const PAGE_ORIGIN = 'https://kahoot.it'; // seul site où ce script est injecté (manifest)
+  // Sites où ce script est injecté (manifest) : partie en direct (kahoot.it) et mode solo (create.kahoot.it).
   // Point de fragilité n°1 : si Kahoot change son front, c'est ici qu'on corrige.
   const SELECTORS = {
     answer: '[data-functional-selector^="answer-"]',
@@ -54,7 +54,8 @@
   // --- Messages venant de interceptor.js (monde MAIN) ---
 
   window.addEventListener('message', (event) => {
-    if (event.origin !== PAGE_ORIGIN || event.source !== window) return;
+    const fromKahoot = event.origin === 'https://kahoot.it' || event.origin === 'https://create.kahoot.it';
+    if (!fromKahoot || event.source !== window || event.origin !== location.origin) return;
     const { source, type, payload } = event.data ?? {};
     if (source !== PAGE_TAG || !payload || typeof payload !== 'object') return;
     if (type === 'question') {

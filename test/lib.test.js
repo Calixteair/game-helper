@@ -132,3 +132,10 @@ test('#3 même texte répété : départage par index puis par choix', () => {
   assert.equal(findQuestion(quiz, { text: 'Translate the math to words.', index: 2 }).question.index, 2);
   assert.equal(findQuestion(quiz, { text: 'Translate the math to words.', choices: ['over', 'times'] }).question.index, 1);
 });
+
+test('vrai/faux localisé : « Vrai » désigne la tuile de « True », confiance pleine', () => {
+  const question = { index: 0, type: 'quiz', text: 'Q', choices: [{ text: 'True', correct: true }, { text: 'False', correct: false }] };
+  const result = resolveAnswers(question, ['Faux', 'Vrai']);
+  assert.deepEqual(result, { answers: [1], texts: ['True'], byText: true });
+  assert.ok(choicesAgree(question, ['Vrai', 'Faux']));
+});
