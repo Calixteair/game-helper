@@ -137,3 +137,38 @@ test('classic sans mélange des réponses (orderFixed) : placement par l’ordre
   assert.deepEqual([shuffledUnknown.confidence, shuffledUnknown.reliable], [0.5, false]);
   assert.deepEqual([fixed.confidence, fixed.reliable, fixed.texts[0]], [0.8, true, 'Austria']);
 });
+
+const AI = { provider: 'openrouter', openrouterKey: 'k' };
+const UNKNOWN_QUESTION = { text: 'Capitale de l’Australie ?', choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'] };
+
+test('IA en dernier recours : quiz introuvable -> réponse devinée, jamais « fiable »', async () => {
+  const ask = async () => ({ answers: [1], model: 'm', ms: 5 });
+  const solver = createSolver({ fetchFn: fakeFetch({ '?query=': { entities: [] } }), ask });
+  const result = await solver.solve({}, UNKNOWN_QUESTION, AI);
+  assert.deepEqual([result.source, result.texts, result.reliable], ['ai', ['Canberra'], false]);
+  assert.match(result.sourceLabel, /IA OpenRouter \(devinée\)/);
+});
+
+test('IA jamais appelée si une source exacte répond, ni sans texte à lui donner', async () => {
+  let calls = 0;
+  const ask = async () => { calls += 1; return { answers: [0], model: 'm', ms: 1 }; };
+  const solver = createSolver({ fetchFn: fakeFetch({ '?query=': { entities: [] } }), ask });
+  solver.prime(QUIZ_ID, parseQuiz(quizJson));
+  assert.equal((await solver.solve({ autoQuizId: QUIZ_ID }, PRAGUE, AI)).source, 'auto');
+  const blind = await solver.solve({}, { index: 0, text: '', choices: ['', '', '', ''] }, AI);
+  assert.match(blind.reason, /IA : ni texte/);
+  assert.equal(calls, 0);
+});
+
+test('IA : même question revue = un seul appel ; erreur IA = abstention avec la raison', async () => {
+  let calls = 0;
+  const ask = async () => { calls += 1; return { answers: [1], model: 'm', ms: 1 }; };
+  const solver = createSolver({ fetchFn: fakeFetch({ '?query=': { entities: [] } }), ask });
+  await solver.solve({}, UNKNOWN_QUESTION, AI);
+  await solver.solve({}, UNKNOWN_QUESTION, AI);
+  assert.equal(calls, 1);
+  const failing = createSolver({ fetchFn: fakeFetch({ '?query=': { entities: [] } }), ask: async () => { throw new Error('OpenRouter : clé API refusée'); } });
+  const result = await failing.solve({}, UNKNOWN_QUESTION, AI);
+  assert.deepEqual([result.source, result.answers], ['none', []]);
+  assert.match(result.reason, /clé API refusée/);
+});

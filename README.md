@@ -7,7 +7,7 @@ Projet d'étude : reverse d'une API web, interception WebSocket dans une extensi
 > et les conditions d'utilisation de Kahoot. C'est un POC technique : à utiliser pour apprendre,
 > s'entraîner en solo ou tester ses propres quiz.
 
-**Statut : v0.1 — jalon 2 (indication).** Auto-clic et fallback IA arrivent en v2 ([roadmap](docs/ROADMAP.md)).
+**Statut : v0.2 — indication + IA en dernier recours.** L'auto-clic est codé mais **refusé par Kahoot** (voir plus bas) — [roadmap](docs/ROADMAP.md).
 
 ## Comment ça trouve la réponse
 
@@ -48,6 +48,47 @@ Après une mise à jour du code : bouton ↻ sur la carte de l'extension, **puis
 ⚠️ Vécu en test : sans ↻, Chromium peut garder en cache l'**ancien service worker** de l'extension
 (les nouveaux messages sont alors ignorés en silence).
 
+## IA en dernier recours (Claude / OpenRouter / Ollama)
+
+Quand aucune source exacte ne trouve le quiz (classic avec « questions sur l'appareil », quiz privé…),
+l'extension peut **deviner** avec un LLM, si un fournisseur est choisi dans le popup. Le badge l'affiche
+clairement (« IA … (devinée) · 40 % ») : une supposition n'est jamais présentée comme une certitude.
+
+- L'IA reçoit seulement le texte de la question et des choix affichés. En classic pur (rien d'affiché), elle n'a rien à lire.
+- Les clés sont stockées dans `chrome.storage.local` et **ne quittent jamais le service worker** : le popup ne les
+  réaffiche pas, les pages ne les voient pas. (`storage.local` n'est pas chiffré : profil de navigateur de confiance seulement.)
+- **Claude** : `claude-haiku-5-5`, effort `low`, réflexion coupée (latence minimale), appel direct `fetch`.
+- **OpenRouter** : raisonnement coupé (`reasoning.enabled=false`) ; si le modèle l'impose, second essai en raisonnement minimal.
+- **Ollama** : modèle préchargé dès l'arrivée sur la page de jeu et gardé 30 min (`keep_alive`) ; il faut `OLLAMA_ORIGINS`
+  autorisant `chrome-extension://*`.
+- Bouton **« Tester l'IA »** dans le popup : vérifie clé, modèle et latence.
+
+Mesures (`scripts/ai-bench.mjs`, 15 vraies questions FR/EN, choix mélangés, 2026-12-03) :
+
+| Modèle | Justes | Médiane | p90 |
+|---|---|---|---|
+| OpenRouter `deepseek/deepseek-v4.1-flash` (**défaut**) | 13/15 | 435 ms | 614 ms |
+| OpenRouter `openai/gpt-4o-mini` | 13/15 | 684 ms | 930 ms |
+| OpenRouter `openai/gpt-oss-120b` | 12/15 | 419 ms | 582 ms |
+| OpenRouter `google/gemini-2.5-flash-lite` | 11/15 | 330 ms | 429 ms |
+| OpenRouter `anthropic/claude-haiku-5.5` | 11/15 | 628 ms | 791 ms |
+| Ollama local `qwen2.5:7b` (GPU AMD 780M) | 10/15 | 548 ms | 830 ms |
+
+Les erreurs viennent surtout des questions dont la réponse est dans une **image** (« Name the country ») : l'IA ne la voit pas.
+
+## Auto-clic : refusé par Kahoot (anti-bot `isTrusted`)
+
+Le mode auto-clic est codé (délai aléatoire, seuil de confiance, attente de l'activation des tuiles, une seule tentative
+par question) et testé en E2E — mais **en partie réelle, Kahoot ignore le clic**. Le code de Kahoot (décembre 2026) :
+
+```js
+onClick: e => { (_V() || e.isTrusted || !hV) && p(u) }   // tuiles ; idem cases à cocher et touches 1-4
+```
+
+Seuls les événements `isTrusted` (vraie action matérielle) sont acceptés ; aucun événement créé par un script
+(`click()`, `PointerEvent`, soumission du formulaire, appel direct du handler React) ne passe — vérifié une par une.
+Le mode « indication » n'est pas concerné : c'est toi qui cliques.
+
 ## Usage selon le mode de jeu — testé en parties réelles (2026-12-02)
 
 | Mode | Ce que voit l'extension | Résultat mesuré |
@@ -82,10 +123,12 @@ Zéro dépendance à l'exécution. `playwright` sert uniquement au test E2E.
 ## Tests
 
 ```bash
-npm test          # 33 tests unitaires (node --test), hors ligne
+npm test          # 47 tests unitaires (node --test), hors ligne
 npm run smoke     # contre la vraie API Kahoot : source ID + recherche
 npm run e2e       # extension réelle dans Chromium headless : 4 scénarios de jeu simulés sous kahoot.it (vraie API) + popup
 npm run live [quizId] [host]   # PARTIE SOLO RÉELLE jouée en headless, chaque surlignage vérifié
+                               #   KH_AUTOCLICK=1 : l'extension répond seule, Kahoot juge chaque clic
+KH_OPENROUTER_KEY_FILE=~/.config/openrouter/api_key node scripts/ai-bench.mjs <modèle…>   # banc IA (latence, justesse)
 npm run live:login             # une fois : se connecter à Kahoot (fenêtre visible) pour pouvoir héberger
 npm run live:classic [quizId]  # PARTIE CLASSIC RÉELLE : onglet hôte + onglet joueur avec l'extension
                                #   KH_MANUAL=1 (ID dans le popup), KH_DEVICE_TEXT=1 (questions sur l'appareil),

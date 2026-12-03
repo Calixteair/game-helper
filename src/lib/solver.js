@@ -1,7 +1,8 @@
-// Cascade de sources : ID auto -> ID manuel -> quiz déjà trouvé par recherche -> recherche publique.
-// Le fallback IA (Claude / OpenRouter / Ollama) se branchera dans solve(), à la place de noAnswer() (jalon 3).
+// Cascade de sources : ID auto -> ID manuel -> quiz déjà trouvé par recherche -> recherche publique -> IA.
+// Les quatre premières donnent la VRAIE réponse ; l'IA devine, et n'est appelée qu'en dernier recours.
 
 import { fetchQuiz, searchQuizzes } from './kahoot-api.js';
+import { askLlm, providerLabel } from './llm.js';
 import { choicesAgree, findQuestion, resolveAnswers } from './matcher.js';
 import { clip, normalize } from './text.js';
 
@@ -9,12 +10,16 @@ const SEARCH_HITS_TRIED = 5;
 const SEARCH_LIMIT = 25;
 // Un quiz privé (403) ou une recherche vaine ne sont pas retentés à chaque question.
 const MEMO_TTL_MS = 60_000;
+// Un échec IA (délai, réseau) est vite oublié : les relances du content script doivent pouvoir réessayer.
+const AI_FAILURE_TTL_MS = 3000;
 const RELIABLE_FROM = 0.8;
+// Une réponse d'IA est une supposition : jamais « fiable », donc jamais auto-cliquée au seuil par défaut.
+const AI_CONFIDENCE = 0.4;
 // Types où « correct » désigne LA tuile à choisir. Ailleurs (jumble = ordre, sondage, pin…) on ne surligne pas.
 const SUPPORTED_TYPES = new Set(['quiz', 'multiple_select_quiz', 'true_false']);
 
 /** Libellés affichés (content + popup) : une seule table, portée par le résultat. */
-export const SOURCE_LABELS = { auto: 'ID auto', manual: 'ID manuel', search: 'recherche', none: 'aucune source' };
+export const SOURCE_LABELS = { auto: 'ID auto', manual: 'ID manuel', search: 'recherche', ai: 'IA (devinée)', none: 'aucune source' };
 
 // Garde-fou de tout quiz qui ne vient pas d'un ID explicite.
 const searchOpts = (probe) => ({ allowIndex: !probe.text, verifyChoices: true });
@@ -26,8 +31,12 @@ function confidenceOf(matchedBy, byText) {
 
 function outcome(fields) {
   const confidence = fields.confidence ?? 0;
-  return { ...fields, confidence, reliable: confidence >= RELIABLE_FROM, sourceLabel: SOURCE_LABELS[fields.source] };
+  const label = fields.source === 'ai' ? `IA ${providerLabel(fields.provider)} (devinée)` : SOURCE_LABELS[fields.source];
+  return { ...fields, confidence, reliable: confidence >= RELIABLE_FROM, sourceLabel: label };
 }
+
+/** L'IA a besoin du texte de la question ET d'au moins deux choix lisibles. */
+const aiCanRead = (probe) => Boolean(probe.text) && probe.choices.filter(Boolean).length >= 2;
 
 function buildResult(quiz, match, probe, source) {
   const { question, matchedBy } = match;
@@ -98,9 +107,23 @@ function memo(now, ttl, load) {
   };
 }
 
-export function createSolver({ fetchFn = fetch, now = Date.now } = {}) {
+export function createSolver({ fetchFn = fetch, now = Date.now, ask = askLlm } = {}) {
   const quizzes = memo(now, MEMO_TTL_MS, (id) => fetchQuiz(id, fetchFn));
   const searches = memo(now, MEMO_TTL_MS, (query) => searchQuizzes(query, fetchFn, SEARCH_LIMIT));
+  // Même question revue (relance, rafraîchissement) : on ne repaie pas l'appel IA.
+  const guesses = memo(now, AI_FAILURE_TTL_MS, (key) => {
+    const { ai, probe } = JSON.parse(key);
+    return ask(ai, probe, fetchFn, now);
+  });
+
+  async function fromAi(ai, probe) {
+    const question = { text: probe.text, choices: probe.choices, multi: probe.multi === true };
+    const { answers, model, ms } = await guesses.get(JSON.stringify({ ai, probe: question }));
+    return outcome({
+      source: 'ai', provider: ai.provider, aiModel: model, aiMs: ms,
+      answers, texts: answers.map((i) => probe.choices[i]), confidence: AI_CONFIDENCE,
+    });
+  }
 
   async function fromSearch(ctx, probe, opts) {
     // Un autre quiz peut contenir la même question générique : on exige le texte ET les mêmes choix.
@@ -118,9 +141,10 @@ export function createSolver({ fetchFn = fetch, now = Date.now } = {}) {
 
   /**
    * @param ctx   {autoQuizId?, manualQuizId?, foundQuizId?, quizTitle?}
-   * @param probe {index?, text?, choices?: string[], orderFixed?: boolean}
+   * @param probe {index?, text?, choices?: string[], orderFixed?: boolean, multi?: boolean}
+   * @param ai    réglages du fallback IA ({provider: 'claude'|'openrouter'|'ollama', clés, modèles}) ou null
    */
-  async function solve(ctx, probe) {
+  async function solve(ctx, probe, ai = null) {
     const errors = [];
     const opts = searchOpts(probe);
     for (const [source, id, sourceOpts] of candidates(ctx, opts)) {
@@ -135,7 +159,13 @@ export function createSolver({ fetchFn = fetch, now = Date.now } = {}) {
     const result = await fromSearch(ctx, probe, opts);
     if (result) return result;
     if (searchQueries(ctx, probe).length) errors.push('recherche : aucun quiz public correspondant');
-    return noAnswer(errors);
+    if (!ai?.provider) return noAnswer(errors);
+    if (!aiCanRead(probe)) return noAnswer([...errors, 'IA : ni texte de question ni choix à lui donner']);
+    try {
+      return await fromAi(ai, probe);
+    } catch (err) {
+      return noAnswer([...errors, err.message]);
+    }
   }
 
   return {

@@ -20,6 +20,14 @@
   const RETRY_DELAY_MS = 2000;
   const MAX_RETRIES = 2;
 
+  // Réglages d'affichage / auto-clic, lus ici (rien de sensible : les clés IA restent dans le service worker).
+  const CLICK_DEFAULTS = { mode: 'hint', clickMinConfidence: 0.8, clickDelayMin: 800, clickDelayMax: 2500 };
+  const SUBMIT_RE = /^(envoyer|submit|valider|soumettre)$/i;
+  // Les tuiles apparaissent désactivées pendant l'intro de la question : on attend qu'elles s'activent.
+  const ENABLE_POLL_MS = 150;
+  const ENABLE_WAIT_MAX_MS = 15_000;
+  let prefs = { ...CLICK_DEFAULTS };
+
   let lastWsQuestion = null; // dernier événement « question » du WebSocket (fusionné par index)
   // Question en cours d'affichage : null tant qu'aucune tuile n'est visible.
   let current = null; // { key, index, retries }
@@ -77,6 +85,7 @@
       index: next.index,
       text: next.text || previous.text,
       choices: next.choices?.some(Boolean) ? next.choices : previous.choices,
+      multi: next.multi || previous.multi,
     };
   }
 
@@ -118,6 +127,7 @@
       index: Number.isInteger(ws.index) ? ws.index : readCounterIndex(),
       text: domText || ws.text || '',
       choices: domChoices.some(Boolean) ? domChoices : ws.choices ?? domChoices,
+      multi: ws.multi === true,
     };
   }
 
@@ -153,14 +163,55 @@
     document.querySelectorAll('.kh-correct').forEach((el) => el.classList.remove('kh-correct'));
   }
 
-  function render(result, tiles) {
+  function render(result, tiles, note = '') {
     clearHighlights();
     if (!result || result.disabled) return document.getElementById('kh-badge')?.remove();
     if (!result.answers.length) return showBadge(`Pas de réponse — ${result.reason ?? 'inconnue'}`, 'none');
     ensureStyle();
     result.answers.forEach((i) => tiles[i]?.classList.add('kh-correct'));
     const pct = Math.round(result.confidence * 100);
-    showBadge(`✔ ${result.texts.join(' / ')} · ${result.sourceLabel} · ${pct} %`, result.reliable ? 'high' : 'low');
+    showBadge(`✔ ${result.texts.join(' / ')} · ${result.sourceLabel} · ${pct} %${note}`, result.reliable ? 'high' : 'low');
+  }
+
+  // --- Auto-clic ---
+
+  function randomDelay() {
+    const min = Math.max(0, Number(prefs.clickDelayMin) || 0);
+    const max = Math.max(min, Number(prefs.clickDelayMax) || min);
+    return Math.round(min + Math.random() * (max - min));
+  }
+
+  /** Sélection multiple : les tuiles cochées, il faut encore valider. */
+  function submitIfNeeded() {
+    const button = [...document.querySelectorAll('button')].find((b) => !b.disabled && SUBMIT_RE.test(b.innerText.trim()));
+    button?.click();
+  }
+
+  /**
+   * Clique la (les) bonne(s) tuile(s) après un délai aléatoire, une seule fois par question, et seulement
+   * au-dessus du seuil de confiance (par défaut 80 % : jamais une réponse devinée par l'IA).
+   * @returns le délai choisi, ou 0 si aucun clic n'est prévu
+   */
+  function scheduleAutoClick(question, result) {
+    if (prefs.mode !== 'click' || question.clickScheduled || !result?.answers?.length) return 0;
+    if (result.confidence < Number(prefs.clickMinConfidence)) return 0;
+    question.clickScheduled = true;
+    const delay = randomDelay();
+    setTimeout(() => clickWhenEnabled(question, result.answers, Date.now() + ENABLE_WAIT_MAX_MS), delay);
+    return delay;
+  }
+
+  function clickWhenEnabled(question, answers, deadline) {
+    if (current !== question) return; // la question a changé entre-temps : surtout ne pas cliquer
+    const targets = answers.map((i) => readAnswerTiles()[i]).filter(Boolean);
+    if (targets.length !== answers.length) return;
+    if (targets.some((tile) => tile.disabled)) {
+      if (Date.now() < deadline) setTimeout(() => clickWhenEnabled(question, answers, deadline), ENABLE_POLL_MS);
+      return;
+    }
+    targets.forEach((tile) => tile.click());
+    console.debug('[kahoot-helper] auto-clic', answers);
+    setTimeout(submitIfNeeded, 250);
   }
 
   // --- Boucle principale ---
@@ -196,7 +247,8 @@
     const question = current;
     const result = await send('question', probe);
     if (current !== question || question.key !== key) return;
-    render(result, readAnswerTiles());
+    const delay = scheduleAutoClick(question, result);
+    render(result, readAnswerTiles(), delay ? ` · clic auto dans ${(delay / 1000).toFixed(1)} s` : '');
     if (!result?.disabled && (!result || result.source === 'none')) scheduleRetry(question);
   }
 
@@ -213,6 +265,16 @@
       scan().catch((err) => console.warn('[kahoot-helper]', err));
     }, wait);
   }
+
+  chrome.storage.local.get(Object.keys(CLICK_DEFAULTS)).then((stored) => {
+    prefs = { ...CLICK_DEFAULTS, ...stored };
+  }).catch(() => {});
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    for (const [key, { newValue }] of Object.entries(changes)) {
+      if (key in CLICK_DEFAULTS) prefs[key] = newValue ?? CLICK_DEFAULTS[key];
+    }
+  });
 
   // Nos propres ajouts (badge, style) ne doivent pas relancer de scan.
   const isOwnNode = (node) => typeof node?.id === 'string' && node.id.startsWith('kh-');

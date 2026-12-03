@@ -1,6 +1,11 @@
 // Popup : affiche l'état de l'onglet actif et gère les réglages. Uniquement textContent, jamais innerHTML.
 
 import { extractUuid } from './lib/text.js';
+import { AI_DEFAULTS } from './lib/llm.js';
+
+const CLICK_DEFAULTS = { mode: 'hint', clickMinConfidence: 0.8, clickDelayMin: 800, clickDelayMax: 2500 };
+const AI_TEXT_FIELDS = ['openrouterModel', 'claudeModel', 'ollamaUrl', 'ollamaModel'];
+const AI_KEY_FIELDS = ['openrouterKey', 'claudeKey'];
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,9 +54,55 @@ async function refreshStatus() {
 }
 
 async function loadSettings() {
-  const { manualQuizId, enabled = true } = await chrome.storage.local.get(['manualQuizId', 'enabled']);
-  $('enabled').checked = enabled;
-  $('manual-id').value = manualQuizId ?? '';
+  const stored = await chrome.storage.local.get(null);
+  $('enabled').checked = stored.enabled ?? true;
+  $('manual-id').value = stored.manualQuizId ?? '';
+  const prefs = { ...CLICK_DEFAULTS, ...stored };
+  document.querySelector(`input[name="mode"][value="${prefs.mode}"]`).checked = true;
+  for (const key of ['clickDelayMin', 'clickDelayMax', 'clickMinConfidence']) $(key).value = String(prefs[key]);
+  $('aiProvider').value = stored.aiProvider ?? '';
+  for (const key of AI_TEXT_FIELDS) {
+    $(key).value = stored[key] ?? '';
+    $(key).placeholder = AI_DEFAULTS[key];
+  }
+  // Une clé enregistrée n'est jamais réaffichée.
+  for (const key of AI_KEY_FIELDS) $(key).placeholder = stored[key] ? 'clé enregistrée (vide = garder)' : 'colle ta clé ici';
+  refreshVisibility();
+}
+
+function refreshVisibility() {
+  const mode = document.querySelector('input[name="mode"]:checked')?.value;
+  $('click-options').classList.toggle('off', mode !== 'click');
+  document.querySelectorAll('.provider').forEach((el) => el.classList.toggle('active', el.dataset.provider === $('aiProvider').value));
+}
+
+const save = (values) => chrome.storage.local.set(values).catch(showError);
+
+function bindSettings() {
+  document.querySelectorAll('input[name="mode"]').forEach((radio) =>
+    radio.addEventListener('change', () => { save({ mode: radio.value }); refreshVisibility(); }));
+  for (const key of ['clickDelayMin', 'clickDelayMax', 'clickMinConfidence']) {
+    $(key).addEventListener('change', () => save({ [key]: Number($(key).value) }));
+  }
+  $('aiProvider').addEventListener('change', () => { save({ aiProvider: $('aiProvider').value || null }); refreshVisibility(); });
+  for (const key of AI_TEXT_FIELDS) $(key).addEventListener('change', () => save({ [key]: $(key).value.trim() || null }));
+  for (const key of AI_KEY_FIELDS) {
+    $(key).addEventListener('change', async () => {
+      const value = $(key).value.trim();
+      if (!value) return;
+      await save({ [key]: value });
+      $(key).value = '';
+      $(key).placeholder = 'clé enregistrée (vide = garder)';
+    });
+  }
+}
+
+async function testAi() {
+  $('ai-status').textContent = 'Test en cours…';
+  const response = await chrome.runtime.sendMessage({ type: 'ai-test' });
+  if (!response?.ok) return void ($('ai-status').textContent = `Échec : ${response?.error ?? 'pas de réponse'}`);
+  const r = response.result;
+  $('ai-status').textContent = r.error ?? `${r.correct ? '✔' : '✘'} « ${r.answer} » en ${r.ms} ms (${r.model})`;
 }
 
 async function applyManualId(raw) {
@@ -72,6 +123,8 @@ function init() {
     applyManualId($('manual-id').value.trim()).catch(showError);
   });
   $('manual-clear').addEventListener('click', () => applyManualId('').catch(showError));
+  $('ai-test').addEventListener('click', () => testAi().catch(showError));
+  bindSettings();
   loadSettings().catch(showError);
   refreshStatus().catch(showError);
   // Rafraîchi quand l'état d'un onglet change (storage.session), pas par polling.

@@ -29,23 +29,24 @@ Manifest MV3, arborescence, README, injection sur `kahoot.it`.
 - Constat : en classic pur, le joueur ne reçoit ni ID ni titre du quiz → ID manuel ou IA (jalon 3).
 - Scripts `npm run live*` réutilisables pour revalider après un changement du front Kahoot.
 
-## 🔜 Jalon 3 — Fallback IA (v2a)
-- `lib/llm.js` avec un **toggle à trois fournisseurs** :
-  - **Claude** (`api.anthropic.com`, en-tête `anthropic-dangerous-direct-browser-access: true`, Haiku 5.5 par défaut) ;
-  - **OpenRouter** (API compatible OpenAI, modèle libre : fournisseurs rapides type Groq/Cerebras, modèles
-    gratuits, ou Claude avec la même clé) ;
-  - **Ollama** local (`/api/chat` ; nécessite `OLLAMA_ORIGINS=chrome-extension://*`, sinon refus silencieux).
-- Prompt court, sortie contrainte (index de la tuile), parsing strict, timeout.
-- Branché en dernière position dans `solver.solve()` (à la place de `noAnswer`), source `ia` + confiance « devinée ».
-- Popup : choix du fournisseur, clés dans `chrome.storage.local`, URL / modèle.
-- Mesurer la latence réelle par fournisseur et choisir un défaut rapide (en QCM, la vitesse compte plus que la puissance).
-- Lecture des questions sans texte DOM : l'IA n'a rien à lire en classic pur → afficher « pas de texte » plutôt que deviner.
-- Jumble (`draggable-jumble-card-N`) : afficher l'ordre attendu dans le badge.
+## ✅ Jalon 3 — IA en dernier recours (v0.2, 2026-12-03)
+- `lib/llm.js` : Claude (Haiku 5.5, effort low, réflexion coupée) / OpenRouter (raisonnement coupé, repli si imposé) /
+  Ollama (préchauffage + `keep_alive`, délai 20 s pour le démarrage à froid). Appels `fetch` directs depuis le service worker.
+- Branchée **après** toutes les sources exactes ; confiance fixe 40 % (« devinée »), réponse mémorisée par question,
+  échec oublié en 3 s pour que les relances réessaient.
+- Popup : fournisseur, clés (jamais réaffichées), modèles, bouton « Tester l'IA ».
+- Banc `scripts/ai-bench.mjs` : défaut OpenRouter = `deepseek/deepseek-v4.1-flash` (13/15, 435 ms médian).
+- E2E : IA réelle via Ollama local, y compris à froid.
 
-## ⏳ Jalon 4 — Auto-clic (v2b)
-- Clic programmatique sur la tuile, **délai aléatoire réglable** (ex. 800–2500 ms).
-- Toggle Indication / Auto-clic / les deux + raccourci clavier.
-- Ne jamais auto-cliquer sous un seuil de confiance (réglable, défaut 80 %).
+## ⛔ Jalon 4 — Auto-clic : codé, mais refusé par Kahoot
+- Codé et testé en E2E : délai aléatoire, seuil de confiance (80 % : jamais une réponse IA), attente de l'activation des
+  tuiles, une seule tentative par question, revérification que la question n'a pas changé, « Envoyer » en sélection multiple.
+- **Bloquant en partie réelle** : Kahoot n'accepte que les événements `isTrusted` (vérifié dans son code et par 4 méthodes
+  de clic synthétique). Décision en attente : voir README § Auto-clic.
+
+## ⏳ Pistes
+- Envoyer l'**image** de la question aux modèles multimodaux (questions « Name the country »).
+- Jumble (`draggable-jumble-card-N`) : afficher l'ordre attendu dans le badge.
 
 ## ⏳ Jalon 5 — Finition
 - README final, dépannage « le front Kahoot a changé ».

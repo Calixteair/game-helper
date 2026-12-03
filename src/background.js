@@ -4,6 +4,7 @@
 import { createSolver } from './lib/solver.js';
 import { fetchChallenge, parseQuiz } from './lib/kahoot-api.js';
 import { inspectChallenge } from './lib/challenge.js';
+import { askLlm, warmUp } from './lib/llm.js';
 import { clip, extractUuid } from './lib/text.js';
 
 const solver = createSolver();
@@ -49,10 +50,18 @@ async function restorePrimed(tabId, ctx) {
   if (stored?.id === ctx.autoQuizId) solver.prime(stored.id, stored.quiz);
 }
 
+const AI_FIELDS = ['claudeKey', 'claudeModel', 'openrouterKey', 'openrouterModel', 'ollamaUrl', 'ollamaModel'];
+
 async function getSettings() {
-  const { manualQuizId = null, enabled = true } = await chrome.storage.local.get(['manualQuizId', 'enabled']);
-  return { manualQuizId, enabled };
+  const stored = await chrome.storage.local.get(['manualQuizId', 'enabled', 'aiProvider', ...AI_FIELDS]);
+  const ai = stored.aiProvider
+    ? { provider: stored.aiProvider, ...Object.fromEntries(AI_FIELDS.map((k) => [k, stored[k] || undefined])) }
+    : null;
+  return { manualQuizId: stored.manualQuizId ?? null, enabled: stored.enabled ?? true, ai };
 }
+
+/** Ce que le popup peut voir : jamais les clés. */
+const publicSettings = ({ manualQuizId, enabled, ai }) => ({ manualQuizId, enabled, aiProvider: ai?.provider ?? null });
 
 // --- Validation des entrées venant de la page ---
 
@@ -61,7 +70,7 @@ function sanitizeQuestion(payload) {
   const choices = Array.isArray(payload.choices)
     ? payload.choices.slice(0, MAX_CHOICES).map((c) => clip(c, 300))
     : [];
-  return { index, text: clip(payload.text, 500), choices };
+  return { index, text: clip(payload.text, 500), choices, multi: payload.multi === true };
 }
 
 // --- Handlers ---
@@ -85,7 +94,7 @@ async function onQuestion(payload, tabId) {
   // Mélange des réponses désactivé par l'hôte : l'ordre des tuiles est celui du quiz.
   const probe = { ...sanitizeQuestion(payload), orderFixed: ctx.answerOrderFixed === true };
   await restorePrimed(tabId, ctx);
-  const result = await solver.solve({ ...ctx, manualQuizId: settings.manualQuizId }, probe);
+  const result = await solver.solve({ ...ctx, manualQuizId: settings.manualQuizId }, probe, settings.ai);
   const patch = { last: { ...result, question: probe.text, index: probe.index, at: Date.now() } };
   if (result.source === 'search') patch.foundQuizId = result.quizId;
   if (result.quizTitle && !ctx.quizTitle) patch.quizTitle = result.quizTitle;
@@ -109,19 +118,48 @@ async function onQuizTitle({ title }, tabId) {
   return patchCtx(tabId, { quizTitle }, ctx);
 }
 
+// Question test du popup : vérifie clé, modèle et latence du fournisseur IA choisi.
+const AI_TEST_PROBE = { text: 'Quelle est la capitale de l’Australie ?', choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'] };
+
+async function onAiTest() {
+  const { ai } = await getSettings();
+  if (!ai) return { error: 'Aucun fournisseur IA choisi' };
+  const { answers, model, ms } = await askLlm(ai, AI_TEST_PROBE);
+  return { answer: AI_TEST_PROBE.choices[answers[0]], correct: answers[0] === 1, model, ms };
+}
+
+/** Début de partie (accueil / options de jeu) : précharge un modèle IA local, sans bloquer. */
+async function warmAi() {
+  const { ai } = await getSettings();
+  warmUp(ai).catch(() => {});
+}
+
+async function toggleMode() {
+  const { mode = 'hint' } = await chrome.storage.local.get('mode');
+  await chrome.storage.local.set({ mode: mode === 'click' ? 'hint' : 'click' });
+}
+
 const handlers = {
-  'game-options': ({ randomAnswers }, tabId) =>
-    typeof randomAnswers === 'boolean' ? patchCtx(tabId, { answerOrderFixed: !randomAnswers }) : { ignored: true },
+  'game-options': async ({ randomAnswers }, tabId) => {
+    await warmAi();
+    return typeof randomAnswers === 'boolean' ? patchCtx(tabId, { answerOrderFixed: !randomAnswers }) : { ignored: true };
+  },
   'quiz-id': onQuizId,
   'quiz-title': onQuizTitle,
   challenge: onChallenge,
   question: onQuestion,
-  reset: (_payload, tabId) => clearTab(tabId),
+  reset: async (_payload, tabId) => {
+    await warmAi();
+    return clearTab(tabId);
+  },
   status: async (_payload, tabId) => {
     const [ctx, settings] = await Promise.all([getCtx(tabId), getSettings()]);
-    return { ctx, settings };
+    return { ctx, settings: publicSettings(settings) };
   },
 };
+
+// Messages sans onglet (popup) : pas d'état d'onglet en jeu.
+const tablessHandlers = { 'ai-test': onAiTest };
 
 // Le popup n'a pas d'onglet expéditeur : il fournit explicitement l'onglet visé.
 function resolveTabId(message, sender) {
@@ -130,6 +168,12 @@ function resolveTabId(message, sender) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (sender.id === chrome.runtime.id && Object.hasOwn(tablessHandlers, message?.type)) {
+    tablessHandlers[message.type]()
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((err) => sendResponse({ ok: false, error: err?.message ?? String(err) }));
+    return true;
+  }
   const handler = Object.hasOwn(handlers, message?.type) ? handlers[message.type] : null;
   const tabId = resolveTabId(message, sender);
   if (sender.id !== chrome.runtime.id || !handler || tabId === null) {
@@ -141,6 +185,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     .then((result) => sendResponse({ ok: true, result }))
     .catch((err) => sendResponse({ ok: false, error: err?.message ?? String(err) }));
   return true; // réponse asynchrone
+});
+
+// Raccourci clavier (manifest « commands ») : bascule indication <-> auto-clic.
+chrome.commands.onCommand.addListener((command) => {
+  if (command === 'toggle-mode') toggleMode().catch(() => {});
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {

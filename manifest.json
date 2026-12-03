@@ -1,14 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Kahoot Helper (POC)",
-  "version": "0.1.0",
-  "description": "POC : surligne la bonne réponse Kahoot (API quiz publique, recherche, IA en v2).",
+  "version": "0.2.0",
+  "description": "POC : surligne (ou clique) la bonne réponse Kahoot — API quiz publique, recherche, IA en dernier recours.",
   "permissions": [
     "storage"
   ],
   "host_permissions": [
     "https://kahoot.it/*",
-    "https://create.kahoot.it/*"
+    "https://create.kahoot.it/*",
+    "https://api.anthropic.com/*",
+    "https://openrouter.ai/*",
+    "http://localhost:11434/*",
+    "http://127.0.0.1:11434/*"
   ],
   "background": {
     "service_worker": "src/background.js",
@@ -40,5 +44,13 @@
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "Kahoot Helper"
+  },
+  "commands": {
+    "toggle-mode": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "Basculer indication / auto-clic"
+    }
   }
 }

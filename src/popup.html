@@ -7,7 +7,7 @@
 </head>
 <body>
   <header>
-    <h1>Kahoot Helper <span class="tag">POC v0.1</span></h1>
+    <h1>Kahoot Helper <span class="tag">POC v0.2</span></h1>
     <label class="switch" title="Activer / désactiver">
       <input type="checkbox" id="enabled">
       <span>Actif</span>
@@ -25,6 +25,50 @@
   </section>
 
   <section>
+    <h2>Mode <span class="muted inline">Alt+Maj+K pour basculer</span></h2>
+    <label class="radio"><input type="radio" name="mode" value="hint"> Indication (surlignage)</label>
+    <label class="radio"><input type="radio" name="mode" value="click"> Auto-clic <span class="tag">refusé par Kahoot</span></label>
+    <div id="click-options" class="grid">
+      <label>Délai min (ms)<input type="number" id="clickDelayMin" min="0" max="20000" step="100"></label>
+      <label>Délai max (ms)<input type="number" id="clickDelayMax" min="0" max="20000" step="100"></label>
+      <label class="wide">Cliquer seulement si confiance ≥
+        <select id="clickMinConfidence">
+          <option value="1">100 % (texte exact)</option>
+          <option value="0.8">80 % (recommandé)</option>
+          <option value="0.5">50 % (ordre supposé)</option>
+          <option value="0.4">40 % (y compris l'IA)</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h2>IA (dernier recours)</h2>
+    <select id="aiProvider">
+      <option value="">Désactivée</option>
+      <option value="openrouter">OpenRouter</option>
+      <option value="claude">Claude (Anthropic)</option>
+      <option value="ollama">Ollama (local)</option>
+    </select>
+    <div class="provider grid" data-provider="openrouter">
+      <label class="wide">Clé API<input type="password" id="openrouterKey" autocomplete="off"></label>
+      <label class="wide">Modèle<input type="text" id="openrouterModel" spellcheck="false"></label>
+    </div>
+    <div class="provider grid" data-provider="claude">
+      <label class="wide">Clé API<input type="password" id="claudeKey" autocomplete="off"></label>
+      <label class="wide">Modèle<input type="text" id="claudeModel" spellcheck="false"></label>
+    </div>
+    <div class="provider grid" data-provider="ollama">
+      <label class="wide">URL<input type="text" id="ollamaUrl" spellcheck="false"></label>
+      <label class="wide">Modèle<input type="text" id="ollamaModel" spellcheck="false"></label>
+    </div>
+    <div class="row">
+      <button type="button" id="ai-test" class="secondary">Tester l'IA</button>
+    </div>
+    <p id="ai-status" class="muted"></p>
+  </section>
+
+  <section>
     <h2>ID de quiz manuel</h2>
     <form id="manual-form">
       <input id="manual-id" type="text" placeholder="UUID ou lien create.kahoot.it/details/…" autocomplete="off" spellcheck="false">
@@ -34,12 +78,6 @@
       </div>
       <p id="manual-status" class="muted"></p>
     </form>
-  </section>
-
-  <section>
-    <h2>Mode</h2>
-    <label class="radio"><input type="radio" name="mode" value="hint" checked> Indication (surlignage)</label>
-    <label class="radio disabled"><input type="radio" name="mode" value="click" disabled> Auto-clic <span class="tag">v2</span></label>
   </section>
 
   <script type="module" src="popup.js"></script>

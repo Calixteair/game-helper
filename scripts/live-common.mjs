@@ -152,8 +152,19 @@ const advance = async (page) => (await fillNickname(page)) || clickFirstVisible(
   page.locator('[data-functional-selector="nano-next-button"]'),
 ]);
 
+/**
+ * Auto-clic : c'est l'EXTENSION qui répond. On attend le verdict de Kahoot lui-même (bandeau de résultat).
+ * @returns true (Kahoot dit correct), false (incorrect), 'none' (rien cliqué dans le délai)
+ */
+async function waitForKahootVerdict(page) {
+  const banner = page.locator('[data-functional-selector^="nano-result-banner-"]').first();
+  const shown = await banner.waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  if (!shown) return 'none';
+  return (await banner.getAttribute('data-functional-selector')) === 'nano-result-banner-correct';
+}
+
 /** Partie « à son rythme » (solo, challenge) : le texte des questions est affiché sur l'appareil. */
-export async function playSelfPaced(page, quiz) {
+export async function playSelfPaced(page, quiz, { autoClick = false } = {}) {
   const results = new Map();
   const deadline = Date.now() + SELF_PACED_TIMEOUT_MS;
   let lastNewAt = Date.now();
@@ -174,10 +185,17 @@ export async function playSelfPaced(page, quiz) {
       continue;
     }
     const verdict = judge(seen, findByText(quiz, seen.title, seen.tiles));
-    results.set(key, verdict.ok);
     lastNewAt = Date.now();
     logVerdict(seen.title, seen, verdict);
-    await answerWith(page, seen);
+    if (autoClick && verdict.ok !== null) {
+      const kahoot = await waitForKahootVerdict(page);
+      console.log(`    auto-clic → Kahoot : ${{ true: 'CORRECT', false: 'INCORRECT', none: 'aucun clic' }[kahoot]}`);
+      // Le surlignage peut être juste sans clic (seuil non atteint) : ici on juge le CLIC.
+      verdict.ok = kahoot === 'none' ? 'none' : kahoot;
+    } else {
+      await answerWith(page, seen);
+    }
+    results.set(key, verdict.ok);
   }
   return results;
 }

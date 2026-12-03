@@ -43,6 +43,31 @@ const SCENARIOS = [
     expect: { tileIndexFromQuiz: 3, badge: /ID auto · 80 %/ },
   },
   {
+    name: 'IA réelle (Ollama local) : question absente de tout quiz',
+    storage: { aiProvider: 'ollama' },
+    needsOllama: true,
+    title: 'Combien de pattes possède une araignée (test kahoot-helper) ?',
+    tiles: ['6', '10', '8', '12'],
+    expect: { tiles: ['8'], badge: /IA Ollama \(devinée\) · 40 %/ },
+  },
+  {
+    name: 'Auto-clic : tuiles désactivées pendant l’intro → clic dès l’activation, une seule fois',
+    storage: { mode: 'click', clickDelayMin: 150, clickDelayMax: 300 },
+    introDisabledMs: 700,
+    ws: { questionIndex: 0, quizId: QUIZ_ID },
+    title: 'In which country is Prague the capital?',
+    tiles: ['Serbia', 'Czechia', 'Poland', 'Austria'],
+    expect: { tiles: ['Czechia'], badge: /ID auto · 100 % · clic auto dans/, clicked: 'answer-1,' },
+  },
+  {
+    name: 'Auto-clic : une réponse devinée par l’IA (40 %) n’est PAS cliquée au seuil 80 %',
+    storage: { mode: 'click', clickDelayMin: 100, clickDelayMax: 150, aiProvider: 'ollama' },
+    needsOllama: true,
+    title: 'Combien de pattes possède une araignée (test kahoot-helper) ?',
+    tiles: ['6', '10', '8', '12'],
+    expect: { tiles: ['8'], badge: /IA Ollama/, clicked: '' },
+  },
+  {
     name: 'Classic : ID connu mais tuiles sans texte (index seul)',
     ws: { questionIndex: 3, quizId: QUIZ_ID },
     title: '',
@@ -54,7 +79,7 @@ const SCENARIOS = [
 function mockPage(scenario) {
   const tiles = scenario.tiles
     // Structure réelle : libellé de forme caché + texte du choix dans question-choice-text-N (absent en classic).
-    .map((text, i) => `<button data-functional-selector="answer-${i}"><span class="sr">Forme ${i}</span>${
+    .map((text, i) => `<button ${scenario.introDisabledMs ? 'disabled ' : ''}data-functional-selector="answer-${i}" onclick="document.body.dataset.clicked=(document.body.dataset.clicked||'')+'answer-${i},'"><span class="sr">Forme ${i}</span>${
       text ? `<span data-functional-selector="question-choice-text-${i}">${text}</span>` : ''}</button>`)
     .join('');
   return `<!doctype html><html><body>
@@ -70,6 +95,8 @@ function mockPage(scenario) {
       if (sc.wsStart) emit(9, sc.wsStart, 100);
       emit(2, sc.ws, 250);
     }
+    // Intro réelle : tuiles d'abord désactivées.
+    if (${scenario.introDisabledMs ?? 0}) setTimeout(() => document.querySelectorAll('button[disabled]').forEach((b) => { b.disabled = false; }), 600 + ${scenario.introDisabledMs ?? 0});
     setTimeout(() => {
       document.body.insertAdjacentHTML('beforeend',
         '<h1 data-functional-selector="block-title">${scenario.title}</h1>' + ${JSON.stringify(tiles)});
@@ -77,7 +104,19 @@ function mockPage(scenario) {
   </script></body></html>`;
 }
 
-async function runScenario(context, scenario, expectedQuiz) {
+const DEFAULT_STORAGE = { mode: 'hint', aiProvider: null, clickDelayMin: 800, clickDelayMax: 2500, clickMinConfidence: 0.8 };
+
+async function ollamaUp() {
+  const res = await fetch('http://localhost:11434/api/tags', { signal: AbortSignal.timeout(2000) }).catch(() => null);
+  return Boolean(res?.ok);
+}
+
+async function runScenario(context, worker, scenario, expectedQuiz) {
+  if (scenario.needsOllama && !(await ollamaUp())) {
+    console.log(`– ${scenario.name}\n    ignoré : Ollama local injoignable`);
+    return true;
+  }
+  await worker.evaluate((values) => chrome.storage.local.set(values), { ...DEFAULT_STORAGE, ...scenario.storage });
   await context.route('https://kahoot.it/**', (route) => {
     const url = route.request().url();
     if (url.includes('/rest/e2e-info')) return route.fulfill({ json: scenario.rest ?? {} });
@@ -92,18 +131,23 @@ async function runScenario(context, scenario, expectedQuiz) {
   await page.waitForSelector('#kh-badge', { timeout: 5_000 });
   const badge = await page.textContent('#kh-badge');
   const highlighted = await page.$$eval('.kh-correct', (els) => els.map((el) => el.getAttribute('data-functional-selector')));
+  // Laisse passer le délai max d'auto-clic (et un éventuel second clic indésirable).
+  if (scenario.expect.clicked !== undefined) await page.waitForTimeout(1200);
+  const clicked = await page.evaluate(() => document.body.dataset.clicked ?? '');
   await page.close();
   await context.unroute('https://kahoot.it/**');
-  return check(scenario, badge, highlighted, expectedQuiz);
+  return check(scenario, badge, highlighted, expectedQuiz, clicked);
 }
 
-function check(scenario, badge, highlighted, quiz) {
+function check(scenario, badge, highlighted, quiz, clicked) {
   const { expect } = scenario;
   const expectedIds = expect.tiles
     ? expect.tiles.map((t) => `answer-${scenario.tiles.indexOf(t)}`)
     : quiz.questions[expect.tileIndexFromQuiz].choices.flatMap((c, i) => (c.correct ? [`answer-${i}`] : []));
-  const ok = expect.badge.test(badge) && JSON.stringify(highlighted) === JSON.stringify(expectedIds);
-  console.log(`${ok ? '✔' : '✘'} ${scenario.name}\n    badge: ${badge}\n    surligné: ${highlighted.join(', ') || 'rien'} (attendu: ${expectedIds.join(', ')})`);
+  const clickOk = expect.clicked === undefined || clicked === expect.clicked;
+  const ok = expect.badge.test(badge) && JSON.stringify(highlighted) === JSON.stringify(expectedIds) && clickOk;
+  const clickInfo = expect.clicked === undefined ? '' : `\n    cliqué: ${clicked || 'rien'} (attendu: ${expect.clicked || 'rien'})`;
+  console.log(`${ok ? '✔' : '✘'} ${scenario.name}\n    badge: ${badge}\n    surligné: ${highlighted.join(', ') || 'rien'} (attendu: ${expectedIds.join(', ')})${clickInfo}`);
   return ok;
 }
 
@@ -134,7 +178,7 @@ async function main() {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 10_000 }));
     console.log(`Extension chargée : ${worker.url()}`);
     const results = [];
-    for (const scenario of SCENARIOS) results.push(await runScenario(context, scenario, quiz));
+    for (const scenario of SCENARIOS) results.push(await runScenario(context, worker, scenario, quiz));
     results.push(await checkPopup(context, new URL(worker.url()).host));
     process.exitCode = results.every(Boolean) ? 0 : 1;
   } finally {

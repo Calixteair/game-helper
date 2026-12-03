@@ -54,7 +54,8 @@
     const key = INDEX_KEYS.find((k) => Number.isInteger(node[k]));
     if (!key) return;
     const choices = Array.isArray(node.choices) ? node.choices.map((c) => c?.answer ?? '') : undefined;
-    post('question', { index: node[key], text: node.question ?? node.title ?? '', choices });
+    const multi = Number.isInteger(node.numberOfAnswersAllowed) && node.numberOfAnswersAllowed > 1;
+    post('question', { index: node[key], text: node.question ?? node.title ?? '', choices, multi });
   }
 
   function scan(node, depth = 0) {
