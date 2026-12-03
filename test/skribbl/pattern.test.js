@@ -31,6 +31,8 @@ test('revealedWord : mot de fin de manche retenu seulement s’il colle au motif
   assert.equal(revealedWord("Le mot était 'Éléphant'", '________'), 'éléphant');
   assert.equal(revealedWord("Das Wort war 'Haus'!", '____'), 'haus');
   assert.equal(revealedWord("bob: c'est 'chien'", '____'), null); // ne colle pas au motif (5 lettres)
+  assert.equal(revealedWord("Bob: 'azerty'", '______'), null); // message de joueur, même s'il colle au motif
+  assert.equal(revealedWord("The word was 'evil.tld/x'", '__________'), null); // pas une forme de mot
   assert.equal(revealedWord('rien à voir', '____'), null);
   assert.equal(revealedWord("The word was 'x'", null), null);
 });

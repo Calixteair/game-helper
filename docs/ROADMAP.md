@@ -31,12 +31,19 @@
 - ✅ **Démineur** (v0.8) : **indication seule** (choix de l'utilisateur : clics simulés détectés et remontés au serveur) ;
   déductions itérées + probabilités exactes, vérifiées sur 200 plateaux ; E2E 3/3 sans aucun événement envoyé.
 - ✅ **2048** (v0.9) : état obfusqué décodé, expectimax (≥ 1024 sur chaque partie simulée), auto via `e.code` ; E2E 2/2.
-- **Cémantix / Pédantix** : ⚠️ anti-automatisation (faux scores si soumission scriptée, fausse victoire sans Origin)
-  → suggestions seulement, tu tapes ; modèle frWac (CC-BY, ~2 Go) trop lourd pour l'extension.
+- ✅ **Cémantix / Pédantix** (v1.0) : suggestions seulement (anti-automatisation des sites) ; IA via `complete()`
+  générique (llm.js factorisé), mots fréquents par longueur pour Pédantix ; E2E 2/2, formulaire jamais touché.
 
 ### ⏳ Phase C — Suite
 - PopSauce (jklm.fun, blind test en images) : candidat naturel pour l'IA multimodale.
 - Kahoot : image de la question pour l'IA, jumble.
+
+### ✅ Relecture critique v1.0 (2026-12-03)
+- 1 critique (kit : une mutation d'attribut passait pour « la nôtre » → repères du Démineur périmés entre parties,
+  Wordle NYT figé), 4 importants (skribbl : mots appris empoisonnables, proposition après fin de manche ; Sudoku :
+  solveur sans budget, 3 min de blocage ; Démineur : suggestions absentes dans la plupart des positions expert),
+  6 mineurs — corrigés, avec des tests qui les verrouillent (mutations d'attributs seules, parties expert, Norvig).
+- Restant (documenté) : l'extension est détectable par la page (badge, repères).
 
 ---
 

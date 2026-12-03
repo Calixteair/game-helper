@@ -60,6 +60,18 @@ const SCENARIOS = [
     },
   },
   {
+    name: 'Nouvelle partie par changement de CLASSES seulement : anciens repères retirés',
+    html: page(['###', '121', '000'], { mines: 2 }),
+    async check(p) {
+      await p.waitForSelector('#gh-ms-layer > div', { timeout: 10_000 });
+      // Comme le vrai site : mêmes nœuds, classes remises à « fermée » (aucun nœud ajouté ni retiré).
+      await p.evaluate(() => document.querySelectorAll('#CellsBlock .cell').forEach((c) => { c.className = 'cell size24 hd_closed'; }));
+      await p.waitForFunction(() => /Premier clic/.test(document.querySelector('#gh-badge')?.textContent ?? ''), null, { timeout: 10_000 });
+      const left = await p.evaluate(() => document.querySelectorAll('#gh-ms-layer > div').length);
+      return { ok: left === 0, detail: `${await p.textContent('#gh-badge')} · repères restants : ${left}` };
+    },
+  },
+  {
     name: 'Grille vierge : premier clic libre annoncé',
     html: page(['#####', '#####'], { mines: 3 }),
     async check(p) {

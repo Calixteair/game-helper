@@ -24,7 +24,7 @@
   // Sauvegarde de partie : écrite par le jeu à chaque coup.
   const setItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, value) {
-    const result = setItem.call(this, key, value);
+    const result = setItem.apply(this, arguments); // mêmes erreurs que l'original (ex. argument manquant)
     if (key === 'main_game') safe(() => relayGame(JSON.parse(value)))();
     return result;
   };
@@ -38,13 +38,16 @@
   const nativeFetch = window.fetch;
   window.fetch = async function (...args) {
     const response = await nativeFetch.apply(this, args);
-    const url = args[0] instanceof Request ? args[0].url : args[0];
-    if (isLevelUrl(url)) response.clone().text().then(onLevel, () => {});
+    safe(() => {
+      const url = args[0] instanceof Request ? args[0].url : args[0];
+      if (isLevelUrl(url)) response.clone().text().then(onLevel, () => {});
+    })();
     return response;
   };
   const open = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-    if (isLevelUrl(url)) this.addEventListener('load', () => onLevel(this.responseText));
+    // responseText lu À L'INTÉRIEUR de safe : il lève une exception si responseType n'est pas texte.
+    if (isLevelUrl(url)) this.addEventListener('load', safe(() => onLevel(this.responseText)));
     return open.call(this, method, url, ...rest);
   };
 

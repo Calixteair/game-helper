@@ -72,8 +72,12 @@ globalThis.GameHelper ??= (() => {
 
   /** Nos propres ajouts au DOM (badge, styles) : à ignorer dans les MutationObserver. */
   const isOwnNode = (node) => typeof node?.id === 'string' && node.id.startsWith(OWN_PREFIX);
-  const isOwnMutation = (record) =>
-    isOwnNode(record.target) || [...record.addedNodes, ...record.removedNodes].every(isOwnNode);
+  const isOwnMutation = (record) => {
+    if (isOwnNode(record.target) || record.target.closest?.('[id^="gh-"]')) return true;
+    const nodes = [...record.addedNodes, ...record.removedNodes];
+    // [].every() vaut true : une mutation d'attribut ou de texte (aucun nœud ajouté) n'est PAS à nous.
+    return record.type === 'childList' && nodes.length > 0 && nodes.every(isOwnNode);
+  };
 
   /** Réglages d'un jeu (chrome.storage.local), tenus à jour. Jamais de clé ici. */
   function watchPrefs(defaults, onChange = () => {}) {

@@ -1,6 +1,6 @@
 # Game Helper (POC)
 
-Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un noyau commun.
+Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un noyau commun — 8 jeux.
 
 > ⚠️ Ces modules aident à gagner des parties en ligne, contre d'autres joueurs. C'est contraire au règlement de la
 > plupart des cours, compétitions et plateformes (risque de bannissement). Projet d'étude : reverse d'applications web,
@@ -12,8 +12,9 @@ Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un 
 | **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 8/8 (page simulée fidèle au code du jeu) ; validé en partie réelle |
 | **Wordle / SUTOM** | nytimes.com, sutom.nocle.fr | Solveur honnête (couleurs seulement) : meilleur mot à jouer ; saisie auto optionnelle | E2E local 5/5 (parties simulées gagnées en 3 et 5 coups) |
 | **Sudoku** | sudoku.com | Prochain coup « pédagogique » (case, chiffre, technique), erreurs signalées ; jeu auto optionnel | E2E local 4/4 (grille entière jouée) |
-| **Démineur** | minesweeper.online | **Indication seule** : cases sûres, mines certaines, sinon case la moins risquée (probabilité exacte) | E2E 3/3, aucun événement envoyé ; solveur vérifié sur 200 plateaux |
+| **Démineur** | minesweeper.online | **Indication seule** : cases sûres, mines certaines, sinon case la moins risquée (exacte, ou « ≈ » sur les très grandes frontières) | E2E 4/4, aucun événement envoyé ; solveur vérifié sur 200 plateaux + parties expert |
 | **2048** | play2048.co | Meilleur coup (expectimax) ; jeu auto optionnel | E2E 2/2 ; IA ≥ 1024 sur chaque partie simulée |
+| **Cémantix / Pédantix** | certitudes.org | **Suggestions seulement** (IA ; mots fréquents pour Pédantix) — tu tapes | E2E 2/2 avec IA locale, formulaire jamais touché |
 | **skribbl.io** | skribbl.io | Mots possibles d'après l'indice (`_ a _ _ e`, longueurs, expressions) ; propositions auto plafonnées ; apprend les mots des parties | E2E local 6/6 ; partie réelle à valider |
 
 ## Installation
@@ -101,6 +102,16 @@ Un joueur dessine, les autres devinent le mot ; l'indice montre la longueur et r
   monotonie, régularité, grosse tuile dans un coin. Atteint ≥ 1024 sur chaque partie simulée du banc de test.
 - Auto : `keydown` sur `window` avec `code` (`ArrowLeft`…) — le jeu lit `e.code`, pas `e.key`.
 
+## Module Cémantix / Pédantix (certitudes.org) — suggestions seulement
+
+- Les deux jeux **piègent les soumissions scriptées** : si la pile d'appels est trop profonde, faux score aléatoire
+  sans erreur ; sans l'en-tête `Origin` du site, l'API renvoie une fausse victoire. L'extension ne saisit ni ne
+  soumet donc **rien** : elle lit l'historique de tes essais (`localStorage`) et propose des mots.
+- **Cémantix** : l'IA (onglet IA) reçoit tes meilleurs essais avec leur température et propose des mots plus proches.
+  Le vrai modèle du site (word2vec frWac, CC-BY, ~2 Go) est trop lourd pour une extension.
+- **Pédantix** : mots fréquents dont la longueur correspond à une case encore masquée, puis l'IA sur le squelette
+  de l'article (mots révélés + trous de longueur connue).
+
 ## Module Kahoot
 
 Voir [docs/kahoot.md](docs/kahoot.md) (sources de réponse, IA, auto-clic via débogueur, résultats en parties réelles).
@@ -117,6 +128,7 @@ src/games/wordle/            module Wordle / SUTOM (content à deux adaptateurs,
 src/games/sudoku/            module Sudoku (bridge, content, background, lib/solver.js)
 src/games/minesweeper/       module Démineur, indication seule (content, background, lib/solver.js)
 src/games/g2048/             module 2048 (bridge, content, background, lib/ai.js)
+src/games/certitudes/        module Cémantix / Pédantix, suggestions seulement (content, background, lib/hints.js)
 data/                        dictionnaires (CC BY-SA 4.0, voir LICENSES.md)
 ```
 
@@ -128,11 +140,21 @@ un onglet dans le popup (`data-pref` pour les réglages).
 
 ```bash
 npm test                 # tests unitaires (node --test), hors ligne
-npm run e2e              # extension réelle, Chromium headless : Kahoot 9, BombParty 8, skribbl 6, Wordle 5, Sudoku 4, Démineur 3, 2048 2
+npm run e2e              # extension réelle, Chromium headless, pages simulées : 41 scénarios sur les 8 jeux
 npm run live             # Kahoot : partie solo réelle (voir docs/kahoot.md pour classic / challenge)
 npm run live:bombparty   # BombParty : partie réelle en salle PRIVÉE jklm (joueur avec extension + figurant)
 npm run dictionaries     # reconstruit data/words-*.txt (sources figées)
 ```
+
+## Limites connues
+
+- **L'extension est visible depuis la page** : badge (`#gh-badge`), repères (`#gh-ms-layer`…) et événements de pont
+  (`gh-sudoku`, `gh-2048`…) sont lisibles par les scripts du site. Aucun événement n'est envoyé aux jeux en
+  « indication seule », mais un site qui chercherait ces éléments saurait que l'extension est là. (Un shadow DOM
+  fermé les masquerait, au prix des tests E2E qui s'appuient dessus.)
+- Les E2E tournent sur des **copies locales** fidèles au code relevé des sites ; seuls Kahoot (toutes ses parties),
+  BombParty et les tests manuels de l'utilisateur ont été validés en partie réelle. Un site qui change son front
+  peut casser un module : les sélecteurs sont regroupés en tête de chaque content script.
 
 ## Licences
 

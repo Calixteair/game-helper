@@ -29,14 +29,20 @@ export function candidates(grid) {
   return grid.map((v, i) => (v ? 0 : PEERS[i].reduce((m, j) => (grid[j] ? m & ~bit(grid[j]) : m), ALL)));
 }
 
-/** Résolution complète : null si la grille est contradictoire ou sans solution. */
+// Budget de nœuds : une grille forgée (ou insoluble à la Norvig) ne doit jamais figer le service worker.
+const MAX_NODES = 200_000;
+
+/** Résolution complète : null si contradictoire, sans solution, ou au-delà du budget de calcul. */
 export function solve(grid) {
   const g = [...grid];
   for (let i = 0; i < 81; i += 1) if (g[i] && PEERS[i].some((j) => g[j] === g[i])) return null;
-  return search(g) ? g : null;
+  const budget = { left: MAX_NODES };
+  return search(g, budget) ? g : null;
 }
 
-function search(g) {
+function search(g, budget) {
+  budget.left -= 1;
+  if (budget.left < 0) return false;
   const cand = candidates(g);
   let best = -1;
   for (let i = 0; i < 81; i += 1) {
@@ -47,7 +53,7 @@ function search(g) {
   if (best < 0) return true;
   for (const d of digitsOf(cand[best])) {
     g[best] = d;
-    if (search(g)) return true;
+    if (search(g, budget)) return true;
   }
   g[best] = 0;
   return false;
@@ -71,11 +77,21 @@ function hiddenSingle(grid, cand) {
  * Prochain coup à partir de la grille de départ (`mission`) et des chiffres saisis (`values`, 0 = vide).
  * @returns { cell, digit, technique, errors: cases saisies fausses, solved } ou { error }
  */
+// Une grille de départ ne change pas pendant la partie : sa solution est calculée une fois.
+const solved = new Map();
+function solutionOf(mission, givens) {
+  if (!solved.has(mission)) {
+    if (solved.size > 20) solved.delete(solved.keys().next().value);
+    solved.set(mission, solve(givens));
+  }
+  return solved.get(mission);
+}
+
 export function nextHint(mission, values) {
   const givens = parseGrid(mission);
   if (!givens) return { error: 'grille de départ illisible' };
-  const solution = solve(givens);
-  if (!solution) return { error: 'grille sans solution' };
+  const solution = solutionOf(mission, givens);
+  if (!solution) return { error: 'grille sans solution (ou trop difficile à résoudre ici)' };
   const current = givens.map((g, i) => g || Number(values?.[i]) || 0);
   const errors = current.flatMap((v, i) => (v && !givens[i] && v !== solution[i] ? [i] : []));
   // On raisonne sur les seules cases justes (une erreur fausserait les déductions).

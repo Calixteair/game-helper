@@ -1,7 +1,7 @@
 // Démineur : déductions sûres, puis probabilités exactes sur la frontière. Logique pure, testée sous Node.
 // Grille : tableau de lignes de caractères — « # » fermée, « F » drapeau, « 0 »…« 8 » ouverte.
 
-const MAX_COMPONENT = 24; // au-delà, énumération trop coûteuse : estimation locale
+const MAX_COMPONENT = 24; // au-delà, énumération trop coûteuse : estimation locale (« ≈ »)
 
 function neighbours(width, height, x, y) {
   const out = [];
@@ -52,8 +52,11 @@ function deducePass(list, safe, mines) {
     if (n === 0) cells.forEach((c) => safe.add(c));
     if (n === cells.length) cells.forEach((c) => mines.add(c));
   }
+  // Inclusion A ⊂ B : seules les contraintes qui partagent une case peuvent s'inclure (index case -> contraintes).
+  const byCell = new Map();
+  list.forEach((c) => c.cells.forEach((cell) => byCell.set(cell, [...(byCell.get(cell) ?? []), c])));
   for (const a of list) {
-    for (const b of list) {
+    for (const b of byCell.get(a.cells[0]) ?? []) {
       if (a === b || a.cells.length >= b.cells.length || !a.cells.every((c) => b.cells.includes(c))) continue;
       const rest = b.cells.filter((c) => !a.cells.includes(c));
       const diff = b.mines - a.mines;
@@ -146,8 +149,10 @@ const ways = (byCount) => new Map([...byCount].map(([k, e]) => [k, e.total]));
 export function probabilities(rows, list, minesLeft) {
   const frontier = new Set(list.flatMap((c) => c.cells));
   const isolatedCells = rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === '#' && !frontier.has(key(x, y)) ? [key(x, y)] : [])));
-  const groups = components(list).filter((g) => g.cells.length <= MAX_COMPONENT).map((g) => ({ ...g, byCount: enumerate(g) }));
-  const known = Number.isFinite(minesLeft) && groups.length === components(list).length;
+  const all = components(list);
+  const groups = all.filter((g) => g.cells.length <= MAX_COMPONENT).map((g) => ({ ...g, byCount: enumerate(g) }));
+  const big = all.filter((g) => g.cells.length > MAX_COMPONENT);
+  const known = Number.isFinite(minesLeft) && !big.length;
   const U = isolatedCells.length;
   const logW = (k) => (known ? logBinomial(U, minesLeft - k) : 0);
   const probs = new Map();
@@ -155,7 +160,16 @@ export function probabilities(rows, list, minesLeft) {
     const rest = groups.filter((o) => o !== g).reduce((acc, o) => convolve(acc, ways(o.byCount)), new Map([[0, 1]]));
     weighGroup(g, rest, logW, probs);
   }
-  return { probs, isolated: known && U ? isolatedProbability(groups, logW, minesLeft, U) : null, isolatedCells };
+  big.forEach((g) => localEstimate(g, probs));
+  return { probs, isolated: known && U ? isolatedProbability(groups, logW, minesLeft, U) : null, isolatedCells, approx: big.length > 0 };
+}
+
+/** Grand groupe : pour chaque case, la contrainte la plus « chargée » qui la touche (mines restantes / cases). */
+function localEstimate(group, probs) {
+  for (const cell of group.cells) {
+    const ratios = group.list.filter((c) => c.cells.includes(cell)).map((c) => c.mines / c.cells.length);
+    probs.set(cell, Math.max(...ratios));
+  }
 }
 
 /** Pondère chaque nombre de mines j du groupe par Σ_k rest(k) · C(U, restantes - j - k). */
@@ -200,18 +214,22 @@ export function analyse(rows, minesLeft = NaN) {
   const list = constraints(rows);
   const { safe, mines } = deduce(list);
   if (safe.length) return { safe: safe.map(unkey), mines: mines.map(unkey), best: null, fresh: false };
-  const { probs, isolated, isolatedCells } = probabilities(rows, list, minesLeft);
+  // Les mines déjà déduites deviennent des drapeaux : groupes plus petits, compteur juste.
+  const flagged = rows.map((row, y) => [...row].map((c, x) => (mines.includes(key(x, y)) ? 'F' : c)).join(''));
+  const left = Number.isFinite(minesLeft) ? minesLeft - mines.length : NaN;
+  const { probs, isolated, isolatedCells, approx } = probabilities(flagged, constraints(flagged), left);
   let best = null;
   for (const [cell, p] of probs) if (!mines.includes(cell) && (!best || p < best.p)) best = { cell, p };
   if (isolated !== null && isolatedCells.length && (!best || isolated < best.p)) best = { cell: isolatedCells[0], p: isolated };
   // Une probabilité nulle EST une case sûre (déduite par l'énumération) ; idem pour les cases isolées.
-  const zero = (p) => p < 1e-12;
+  const zero = (p) => !approx && p < 1e-12;
   const certain = [...[...probs].filter(([, p]) => zero(p)).map(([c]) => c), ...(isolated !== null && zero(isolated) ? isolatedCells : [])].map(unkey);
-  const sure = [...probs].filter(([, p]) => p > 1 - 1e-12).map(([c]) => c);
+  const sure = approx ? [] : [...probs].filter(([, p]) => p > 1 - 1e-12).map(([c]) => c);
   return {
     safe: certain,
     mines: [...new Set([...mines, ...sure])].map(unkey),
     best: certain.length || !best ? null : { cell: unkey(best.cell), p: best.p },
+    approx: Boolean(approx),
     fresh: false,
   };
 }

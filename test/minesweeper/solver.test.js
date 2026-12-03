@@ -84,3 +84,46 @@ test('200 plateaux aléatoires : sûres = 0 %, mines = 100 %, meilleure case = r
     checked += 1;
   }
 });
+
+/** Joue une partie expert (30×16, 99 mines) en ne révélant que des cases sûres ou la meilleure suggestion. */
+function playExpert(seed) {
+  const w = 30, h = 16, m = 99, r = rng(seed);
+  const mine = new Set();
+  while (mine.size < m) mine.add(Math.floor(r() * w * h));
+  const open = new Set();
+  const count = (x, y) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [x + dx, y + dy]))
+    .filter(([nx, ny]) => (nx !== x || ny !== y) && nx >= 0 && ny >= 0 && nx < w && ny < h && mine.has(ny * w + nx)).length;
+  const reveal = (x, y) => {
+    const stack = [[x, y]];
+    while (stack.length) {
+      const [cx, cy] = stack.pop();
+      if (open.has(cy * w + cx)) continue;
+      open.add(cy * w + cx);
+      if (!count(cx, cy)) [-1, 0, 1].forEach((dy) => [-1, 0, 1].forEach((dx) => {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && !mine.has(ny * w + nx)) stack.push([nx, ny]);
+      }));
+    }
+  };
+  let start = 0;
+  while (mine.has(start) || count(start % w, Math.floor(start / w))) start += 1;
+  reveal(start % w, Math.floor(start / w));
+  let guessesWithoutHint = 0, turns = 0;
+  for (; turns < 400; turns += 1) {
+    const rows = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) =>
+      (open.has(y * w + x) ? String(count(x, y)) : '#')).join(''));
+    const res = analyse(rows, m);
+    const next = res.safe[0] ?? res.best?.cell;
+    if (!next) { guessesWithoutHint += 1; break; }
+    if (mine.has(next[1] * w + next[0])) break; // perdu sur une estimation : légitime
+    reveal(next[0], next[1]);
+    if (open.size === w * h - m) break;
+  }
+  return { guessesWithoutHint, turns };
+}
+
+test('expert 30×16 / 99 mines : une suggestion est TOUJOURS proposée (jamais « 0 sûre » sans case jaune)', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    assert.equal(playExpert(seed).guessesWithoutHint, 0, `graine ${seed}`);
+  }
+});

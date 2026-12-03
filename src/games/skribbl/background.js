@@ -1,6 +1,6 @@
 // Module skribbl.io (service worker) : candidats pour l'indice affiché, et mots appris au fil des parties.
 
-import { candidates, parseHints, revealedWord } from './lib/pattern.js';
+import { candidates, parseHints, revealedWord, WORD_SHAPE } from './lib/pattern.js';
 import { fold } from '../../core/lib/dictionary.js';
 import { loadList, pickLang } from '../../core/dictionaries.js';
 import { SK_DEFAULTS } from './defaults.js';
@@ -66,7 +66,7 @@ async function onLearnFromChat(payload) {
 async function onLearnDrawn(payload) {
   const { lang } = await settings(payload.lang);
   const word = String(payload.word ?? '').trim().toLowerCase();
-  return /^[\p{L}][\p{L} '’-]{0,38}[\p{L}]$/u.test(word) ? remember(word, lang) : { learned: false };
+  return WORD_SHAPE.test(word) ? remember(word, lang) : { learned: false };
 }
 
 export function createSkribblModule() {

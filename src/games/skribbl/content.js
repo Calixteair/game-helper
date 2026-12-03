@@ -48,6 +48,9 @@
     r.timer = setTimeout(() => {
       r.timer = null;
       if (round !== r || prefs.skMode !== 'type' || !prefs.skEnabled || !r.pattern?.includes('_')) return;
+      // Relu au dernier moment : la manche a pu se terminer pendant l'attente.
+      const now = readHints();
+      if (!now || `${now.lengths}|${now.hints.length}` !== r.key) return;
       const word = r.candidates.find((w) => !r.tried.has(w));
       if (!word || !guess(word)) return;
       r.tried.add(word);
@@ -71,9 +74,14 @@
 
   async function refresh() {
     const state = readHints();
-    if (!state) return GameHelper.badge.remove();
+    if (!state) {
+      // Fin de manche : rien ne doit partir dans le chat ; la manche suivante repart de zéro.
+      clearTimeout(round?.timer);
+      if (round) round = { ...round, ended: true, timer: null };
+      return GameHelper.badge.remove();
+    }
     const key = `${state.lengths}|${state.hints.length}`;
-    if (!round || round.key !== key) round = { key, tried: new Set(), guesses: 0, candidates: [] };
+    if (!round || round.ended || round.key !== key) round = { key, tried: new Set(), guesses: 0, candidates: [] };
     const r = round;
     const hintsKey = state.hints.join('|');
     if (r.hintsKey === hintsKey) return;

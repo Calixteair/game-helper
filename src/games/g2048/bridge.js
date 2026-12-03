@@ -39,7 +39,7 @@
 
   const setItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, value) {
-    const result = setItem.call(this, key, value);
+    const result = setItem.apply(this, arguments); // mêmes erreurs que l'original (ex. argument manquant)
     if (this === window.localStorage) relay(value);
     return result;
   };

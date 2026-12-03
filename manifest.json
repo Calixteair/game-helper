@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Game Helper (POC)",
-  "version": "0.9.0",
-  "description": "POC multi-jeux : Kahoot, BombParty, skribbl.io, Wordle/SUTOM, Sudoku, Démineur, 2048…",
+  "version": "1.0.0",
+  "description": "POC multi-jeux : Kahoot, BombParty, skribbl.io, Wordle/SUTOM, Sudoku, Démineur, 2048, Cémantix/Pédantix",
   "permissions": [
     "storage",
     "debugger",
@@ -137,6 +137,17 @@
         "src/games/g2048/content.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://cemantix.certitudes.org/*",
+        "https://pedantix.certitudes.org/*"
+      ],
+      "js": [
+        "src/core/content/kit.js",
+        "src/games/certitudes/content.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {

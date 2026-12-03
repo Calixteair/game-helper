@@ -63,22 +63,25 @@ ${FEEDBACK}
 const ANSWER = '${answer}', STATES = ['absent', 'present', 'correct'];
 let rows = [], typed = '';
 window.__submitted = [];
+// Tuiles PERSISTANTES (comme React sur le vrai site) : créées une fois, puis seuls attributs et texte changent.
+const board = document.getElementById('board');
+for (let r = 0; r < 6; r++) {
+  const row = document.createElement('div');
+  row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Row ' + (r + 1));
+  for (let c = 0; c < 5; c++) { const t = document.createElement('div'); t.dataset.testid = 'tile'; t.dataset.animation = 'idle'; row.append(t); }
+  board.append(row);
+}
 function render() {
-  const board = document.getElementById('board');
-  board.innerHTML = '';
   for (let r = 0; r < 6; r++) {
-    const row = document.createElement('div');
-    row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Row ' + (r + 1));
+    const row = board.children[r];
     for (let c = 0; c < 5; c++) {
-      const t = document.createElement('div');
-      t.dataset.testid = 'tile'; t.dataset.animation = 'idle';
+      const t = row.children[c];
+      t.textContent = '';
       const done = rows[r];
       if (done) { t.textContent = done.word[c]; t.dataset.state = STATES[done.colors[c]]; }
       else if (r === rows.length && typed[c]) { t.textContent = typed[c]; t.dataset.state = 'tbd'; }
       else t.dataset.state = 'empty';
-      row.append(t);
     }
-    board.append(row);
   }
 }
 window.addEventListener('keydown', (e) => {
@@ -111,6 +114,16 @@ const SCENARIOS = [
       await page.waitForFunction(() => /Trouvé|terminée/.test(document.querySelector('#gh-badge')?.textContent ?? ''), null, { timeout: 60_000 });
       const submitted = await page.evaluate(() => window.__submitted);
       return { ok: /Trouvé/.test(await badgeText(page)) && submitted.length <= 6, detail: `${await badgeText(page)} — ${submitted.join(' ')}` };
+    },
+  },
+  {
+    name: 'SUTOM : le joueur a commencé à taper → l’extension n’écrit pas par-dessus',
+    url: 'https://sutom.nocle.fr/', page: SUTOM_PAGE, prefs: { wdMode: 'type', wdDelayMin: 600, wdDelayMax: 700 },
+    async check(page) {
+      await page.evaluate(() => { for (const k of 'PO') document.dispatchEvent(new KeyboardEvent('keypress', { key: k, bubbles: true })); });
+      await page.waitForTimeout(2500);
+      const submitted = await page.evaluate(() => window.__submitted);
+      return { ok: submitted.length === 0, detail: `proposés : ${submitted.length}` };
     },
   },
   {

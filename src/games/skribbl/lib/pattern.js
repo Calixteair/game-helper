@@ -52,13 +52,18 @@ export function candidates(sources, pattern, { exclude = new Set(), limit = 8 } 
   return found;
 }
 
+// Mot plausible : lettres, espaces, tirets, apostrophes (jamais d'URL ni de ponctuation).
+export const WORD_SHAPE = /^[\p{L}][\p{L} '’-]{0,38}[\p{L}]$/u;
+
 /**
- * Mot révélé en fin de manche (« The word was 'x' ») : retenu seulement s'il correspond au motif de la manche
- * qu'on vient de jouer — un message de joueur ne peut pas polluer la liste apprise.
+ * Mot révélé en fin de manche (« The word was 'x' ») : retenu seulement si c'est un message SYSTÈME (le chat
+ * préfixe tout message de joueur par « pseudo: »), en forme de mot, et conforme au motif de la manche jouée.
  */
 export function revealedWord(chatText, lastPattern) {
-  const match = String(chatText ?? '').match(/['‘’«"]\s*([^'‘’«»"]{2,40}?)\s*['’»"]\s*!?\s*$/);
-  if (!match || !lastPattern) return null;
+  const text = String(chatText ?? '').trim();
+  if (!lastPattern || /^[^'‘’«"]*:/.test(text)) return null; // « Bob: … » : message de joueur
+  const match = text.match(/['‘’«"]\s*([^'‘’«»"]{2,40}?)\s*['’»"]\s*!?$/);
+  if (!match) return null;
   const word = match[1].trim().toLowerCase();
-  return matchesPattern(fold(word), lastPattern) ? word : null;
+  return WORD_SHAPE.test(word) && matchesPattern(fold(word), lastPattern) ? word : null;
 }

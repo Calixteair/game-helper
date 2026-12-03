@@ -28,9 +28,21 @@
           break;
         }
       }
-      // Ligne en cours : première lettre imposée, le reste « . » tant que rien n'est tapé (lettres connues recopiées).
-      const typing = Boolean(current?.some((td) => td.classList.contains('resultat'))); // révélation en cours
-      return { length, first: cells(rows[0])[0]?.textContent.trim() ?? '', history, busy: typing, finished: !current };
+      const first = cells(rows[0])[0]?.textContent.trim() ?? '';
+      const revealing = Boolean(current?.some((td) => td.classList.contains('resultat')));
+      return { length, first, history, busy: revealing || this.playerTyping(current, first, history), finished: !current };
+    },
+    /**
+     * Ligne en cours « au repos » : première lettre, puis « . » ou les lettres bien placées que le jeu recopie.
+     * Toute autre lettre = le joueur est en train de taper : on n'écrit pas par-dessus.
+     */
+    playerTyping(current, first, history) {
+      if (!current) return false;
+      const known = (i) => history.find((h) => h.pattern[i] === '2')?.guess[i]?.toUpperCase();
+      return current.some((td, i) => {
+        const text = td.textContent.trim().toUpperCase();
+        return i === 0 ? text !== first.toUpperCase() : text !== '.' && text !== '' && text !== known(i);
+      });
     },
     async type(word) {
       for (const letter of word.toUpperCase()) {
@@ -107,7 +119,7 @@
     if (!move.guess) return GameHelper.badge.show(`🟨 ${move.reason}`, 'none');
     const others = move.top.filter((w) => w !== move.guess).slice(0, 3);
     GameHelper.badge.show(`🟩 Essai ${state.history.length + 1} → ${move.guess.toUpperCase()}  (${move.remaining} mot(s) possible(s)${others.length ? ` : ${others.join(', ')}` : ''})`, move.remaining <= 3 ? 'high' : 'low');
-    if (prefs.wdMode === 'type') autoType(key, move.guess);
+    if (prefs.wdMode === 'type') autoType(key, move.guess).catch((err) => console.warn('[game-helper:wordle]', err));
   }
 
   async function autoType(key, guess) {
@@ -115,8 +127,12 @@
     typingFor = key;
     await sleep(GameHelper.randomBetween(Number(prefs.wdDelayMin), Number(prefs.wdDelayMax)));
     const state = adapter.read();
-    // Toujours la même grille, rien en cours, toujours en mode auto : sinon on ne tape rien.
-    if (!state || state.busy || JSON.stringify(state.history) !== key || prefs.wdMode !== 'type' || !prefs.wdEnabled) return;
+    // Toujours la même grille, rien en cours, toujours en mode auto : sinon on ne tape rien (et on pourra retenter).
+    if (!state || state.busy || JSON.stringify(state.history) !== key || prefs.wdMode !== 'type' || !prefs.wdEnabled) {
+      typingFor = null;
+      lastKey = null;
+      return;
+    }
     await adapter.type(guess);
   }
 

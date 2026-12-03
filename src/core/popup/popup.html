@@ -17,6 +17,7 @@
     <button type="button" role="tab" data-tab="sudoku">Sudoku</button>
     <button type="button" role="tab" data-tab="minesweeper">Démineur</button>
     <button type="button" role="tab" data-tab="g2048">2048</button>
+    <button type="button" role="tab" data-tab="certitudes">Cémantix</button>
     <button type="button" role="tab" data-tab="ai">IA</button>
   </nav>
   <p id="popup-error" class="muted error"></p>
@@ -185,6 +186,14 @@
       <label>Délai min (ms)<input type="number" data-pref="g2DelayMin" min="0" max="10000" step="50"></label>
       <label>Délai max (ms)<input type="number" data-pref="g2DelayMax" min="0" max="10000" step="50"></label>
     </div>
+  </section>
+  </div>
+
+  <div class="panel" data-panel="certitudes" hidden>
+  <section>
+    <label class="switch"><input type="checkbox" data-pref="ceEnabled"> <span>Cémantix / Pédantix actif</span></label>
+    <p class="muted">Suggestions seulement : ces jeux détectent les saisies automatiques et renvoient alors de faux
+      scores. L'extension propose des mots (IA de l'onglet IA, et mots fréquents pour Pédantix) ; tu les tapes.</p>
   </section>
   </div>
 

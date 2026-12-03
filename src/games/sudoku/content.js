@@ -9,6 +9,7 @@
   let game = null; // { mission, values }
   let lastKey = null;
   let playing = null;
+  let lastHint = null;
 
   const canvas = () => document.querySelector('#game canvas');
 
@@ -59,8 +60,9 @@
     if (lastKey !== key) return;
     if (!hint || hint.disabled) return (unmark(), GameHelper.badge.remove());
     const errors = hint.errorNames?.length ? ` · ⚠️ erreur(s) : ${hint.errorNames.join(', ')}` : '';
-    if (hint.error) return GameHelper.badge.show(`🔢 ${hint.error}`, 'none');
+    if (hint.error) return (unmark(), GameHelper.badge.show(`🔢 ${hint.error}`, 'none'));
     if (hint.solved) return (unmark(), GameHelper.badge.show(`🔢 Grille complète${errors}`, errors ? 'low' : 'high'));
+    lastHint = hint;
     mark('gh-sudoku-next', hint.cell, '#22c55e');
     GameHelper.badge.show(`🔢 ${hint.name} → ${hint.digit} (${hint.technique})${errors}`, errors ? 'low' : 'high');
     if (prefs.sdMode === 'type' && !errors) play(hint.cell, hint.digit, key).catch(() => {});
@@ -76,6 +78,11 @@
       // message illisible : ignoré
     }
   });
-  // La grille peut bouger (redimensionnement) : on replace le marqueur.
-  window.addEventListener('resize', () => { lastKey = null; refresh().catch(() => {}); });
+  // La grille peut bouger (défilement, redimensionnement) : on replace le marqueur sur la même case.
+  const replace = () => {
+    const el = document.getElementById('gh-sudoku-next');
+    if (el && lastHint) mark('gh-sudoku-next', lastHint.cell, '#22c55e');
+  };
+  window.addEventListener('resize', replace);
+  window.addEventListener('scroll', replace, { passive: true, capture: true });
 })();

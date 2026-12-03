@@ -59,3 +59,11 @@ test('nextHint : grille difficile sans singleton → repli « déduit par le sol
   const hint = nextHint(HARD, []);
   assert.equal(hint.digit, solve(parseGrid(HARD))[hint.cell]);
 });
+
+test('grille insoluble « à la Norvig » : abandon rapide au lieu de figer le service worker', () => {
+  const impossible = '.....5.8....6.1.43..........1.5........1.6...3.......553.....61........4.........'.replace(/\./g, '0');
+  const started = Date.now();
+  const hint = nextHint(impossible, []);
+  assert.match(hint.error, /sans solution/);
+  assert.ok(Date.now() - started < 10_000, `${Date.now() - started} ms`);
+});

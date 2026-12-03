@@ -133,7 +133,8 @@ async function initTabs() {
   const url = tab?.url ?? '';
   const TAB_BY_URL = [[/^https:\/\/jklm\.fun\//, 'bombparty'], [/^https:\/\/skribbl\.io\//, 'skribbl'],
     [/^https:\/\/(sutom\.nocle\.fr|www\.nytimes\.com\/games\/wordle)\//, 'wordle'], [/^https:\/\/sudoku\.com\//, 'sudoku'],
-    [/^https:\/\/minesweeper\.online\//, 'minesweeper'], [/^https:\/\/play2048\.co\//, 'g2048']];
+    [/^https:\/\/minesweeper\.online\//, 'minesweeper'], [/^https:\/\/play2048\.co\//, 'g2048'],
+    [/^https:\/\/(cemantix|pedantix)\.certitudes\.org\//, 'certitudes']];
   selectTab(TAB_BY_URL.find(([re]) => re.test(url))?.[1] ?? 'kahoot');
 }
 
@@ -191,7 +192,7 @@ function init() {
   initTabs().catch(showError);
   bindPrefs({
     ...BP_DEFAULTS, ...SK_DEFAULTS, ...WD_DEFAULTS, ...SD_DEFAULTS, msEnabled: true,
-    g2Enabled: true, g2Mode: 'hint', g2DelayMin: 250, g2DelayMax: 700,
+    g2Enabled: true, g2Mode: 'hint', g2DelayMin: 250, g2DelayMax: 700, ceEnabled: true,
   }).catch(showError);
   initLearned().catch(showError);
   loadSettings().catch(showError);

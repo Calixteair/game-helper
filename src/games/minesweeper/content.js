@@ -26,6 +26,7 @@
       width = Math.max(width, Number(el.dataset.x) + 1);
       height = Math.max(height, Number(el.dataset.y) + 1);
     }
+    if (!(width > 0 && height > 0 && width <= 100 && height <= 100)) return null; // jamais d'allocation démesurée
     const grid = Array.from({ length: height }, () => new Array(width).fill('#'));
     for (const el of cells) grid[Number(el.dataset.y)][Number(el.dataset.x)] = cellChar(el) ?? '#';
     const rows = grid.map((r) => r.join(''));
@@ -83,7 +84,7 @@
     if (result.error) return GameHelper.badge.show(`💣 ${result.error}`, 'none');
     if (result.fresh) return GameHelper.badge.show('💣 Premier clic : où tu veux (il est toujours sûr)');
     const parts = [`🟩 ${result.safe.length} sûre(s)`, `🟥 ${result.mines.length} mine(s)`];
-    if (result.best) parts.push(`🟨 sinon (${result.best.cell.join(', ')}) : ${Math.round(result.best.p * 100)} % de risque`);
+    if (result.best) parts.push(`🟨 sinon (${result.best.cell.join(', ')}) : ${result.approx ? '≈ ' : ''}${Math.round(result.best.p * 100)} % de risque`);
     GameHelper.badge.show(parts.join(' · '), result.safe.length ? 'high' : 'low');
   }
 

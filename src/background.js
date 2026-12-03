@@ -12,9 +12,10 @@ import { createWordleModule } from './games/wordle/background.js';
 import { createSudokuModule } from './games/sudoku/background.js';
 import { createMinesweeperModule } from './games/minesweeper/background.js';
 import { createG2048Module } from './games/g2048/background.js';
+import { createCertitudesModule } from './games/certitudes/background.js';
 
 const trusted = createTrustedInput();
-const MODULES = [createKahootModule(trusted), createBombPartyModule(), createSkribblModule(), createWordleModule(), createSudokuModule(), createMinesweeperModule(), createG2048Module()];
+const MODULES = [createKahootModule(trusted), createBombPartyModule(), createSkribblModule(), createWordleModule(), createSudokuModule(), createMinesweeperModule(), createG2048Module(), createCertitudesModule()];
 const byId = new Map(MODULES.map((m) => [m.id, m]));
 
 // --- Gestionnaires communs (popup) ---
