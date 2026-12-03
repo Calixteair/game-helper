@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Game Helper (POC)",
-  "version": "0.7.0",
-  "description": "POC multi-jeux : Kahoot, BombParty, skribbl.io, Wordle/SUTOM, Sudoku…",
+  "version": "0.8.0",
+  "description": "POC multi-jeux : Kahoot, BombParty, skribbl.io, Wordle/SUTOM, Sudoku, Démineur…",
   "permissions": [
     "storage",
     "debugger",
@@ -107,6 +107,16 @@
         "src/games/sudoku/content.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://minesweeper.online/*"
+      ],
+      "js": [
+        "src/core/content/kit.js",
+        "src/games/minesweeper/content.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {

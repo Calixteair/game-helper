@@ -28,7 +28,8 @@
 ### 🔜 Modules suivants (ordre validé) — recherches faites
 - ✅ **Sudoku** (v0.7) : grille de départ seulement (API / sauvegarde / bundle), solveur maison, prochain coup expliqué,
   erreurs signalées, jeu auto ; E2E 4/4 (solution du site jamais transmise, vérifié).
-- **Démineur** (minesweeper.online) : DOM lisible ; ⚠️ clics simulés détectés ET remontés au serveur (anti-triche).
+- ✅ **Démineur** (v0.8) : **indication seule** (choix de l'utilisateur : clics simulés détectés et remontés au serveur) ;
+  déductions itérées + probabilités exactes, vérifiées sur 200 plateaux ; E2E 3/3 sans aucun événement envoyé.
 - **2048** (play2048.co) : canvas Pixi, état localStorage obfusqué (XOR + base64), `keydown` avec `e.code`.
 - **Cémantix / Pédantix** : ⚠️ anti-automatisation (faux scores si soumission scriptée, fausse victoire sans Origin)
   → suggestions seulement, tu tapes ; modèle frWac (CC-BY, ~2 Go) trop lourd pour l'extension.

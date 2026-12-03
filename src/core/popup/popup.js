@@ -132,7 +132,8 @@ async function initTabs() {
   const tab = await activeTab();
   const url = tab?.url ?? '';
   const TAB_BY_URL = [[/^https:\/\/jklm\.fun\//, 'bombparty'], [/^https:\/\/skribbl\.io\//, 'skribbl'],
-    [/^https:\/\/(sutom\.nocle\.fr|www\.nytimes\.com\/games\/wordle)\//, 'wordle'], [/^https:\/\/sudoku\.com\//, 'sudoku']];
+    [/^https:\/\/(sutom\.nocle\.fr|www\.nytimes\.com\/games\/wordle)\//, 'wordle'], [/^https:\/\/sudoku\.com\//, 'sudoku'],
+    [/^https:\/\/minesweeper\.online\//, 'minesweeper']];
   selectTab(TAB_BY_URL.find(([re]) => re.test(url))?.[1] ?? 'kahoot');
 }
 
@@ -188,7 +189,7 @@ function init() {
   $('ai-test').addEventListener('click', () => testAi().catch(showError));
   bindSettings();
   initTabs().catch(showError);
-  bindPrefs({ ...BP_DEFAULTS, ...SK_DEFAULTS, ...WD_DEFAULTS, ...SD_DEFAULTS }).catch(showError);
+  bindPrefs({ ...BP_DEFAULTS, ...SK_DEFAULTS, ...WD_DEFAULTS, ...SD_DEFAULTS, msEnabled: true }).catch(showError);
   initLearned().catch(showError);
   loadSettings().catch(showError);
   refreshStatus().catch(showError);

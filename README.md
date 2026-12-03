@@ -12,6 +12,7 @@ Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un 
 | **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 8/8 (page simulée fidèle au code du jeu) ; validé en partie réelle |
 | **Wordle / SUTOM** | nytimes.com, sutom.nocle.fr | Solveur honnête (couleurs seulement) : meilleur mot à jouer ; saisie auto optionnelle | E2E local 5/5 (parties simulées gagnées en 3 et 5 coups) |
 | **Sudoku** | sudoku.com | Prochain coup « pédagogique » (case, chiffre, technique), erreurs signalées ; jeu auto optionnel | E2E local 4/4 (grille entière jouée) |
+| **Démineur** | minesweeper.online | **Indication seule** : cases sûres, mines certaines, sinon case la moins risquée (probabilité exacte) | E2E 3/3, aucun événement envoyé ; solveur vérifié sur 200 plateaux |
 | **skribbl.io** | skribbl.io | Mots possibles d'après l'indice (`_ a _ _ e`, longueurs, expressions) ; propositions auto plafonnées ; apprend les mots des parties | E2E local 6/6 ; partie réelle à valider |
 
 ## Installation
@@ -80,6 +81,17 @@ Un joueur dessine, les autres devinent le mot ; l'indice montre la longueur et r
 - Grille dessinée en **canvas** (chiffres en tracés vectoriels, pas de texte) : la case est surlignée par-dessus ;
   en auto, clic sur la case puis sur le pavé `#numpad` (événements synthétiques acceptés par le jeu).
 
+## Module Démineur (minesweeper.online) — indication seule
+
+- **Aucun clic, aucune modification du jeu** : le site détecte les événements non `isTrusted`, enregistre la pile
+  d'appels et les **remonte à son serveur** (anti-triche, sanctions). L'extension pose des repères par-dessus la grille.
+- 🟩 sûres / 🟥 mines : règle de base et inclusion de contraintes, **itérées jusqu'à stabilité** ;
+  🟨 sinon : **probabilités exactes** — énumération de la frontière par groupes, combinés par convolution et pondérés
+  par C(cases isolées, mines restantes − k) (en logarithmes : grilles jusqu'à 100×100).
+- Vérifié contre un calcul exhaustif (toutes les dispositions de mines) sur **200 plateaux aléatoires** — ce banc a
+  trouvé deux vrais bugs avant livraison (déductions non itérées, pondération par groupe au lieu de globale).
+- Lecture du DOM (`#cell_x_y`), classes testées par suffixe (le préfixe dépend du thème : `hd_`, `al_`…).
+
 ## Module Kahoot
 
 Voir [docs/kahoot.md](docs/kahoot.md) (sources de réponse, IA, auto-clic via débogueur, résultats en parties réelles).
@@ -94,6 +106,7 @@ src/games/bombparty/         module BombParty (bridge, content, background, lib/
 src/games/skribbl/           module skribbl.io (content, background, lib/pattern.js, defaults.js)
 src/games/wordle/            module Wordle / SUTOM (content à deux adaptateurs, background, lib/solver.js)
 src/games/sudoku/            module Sudoku (bridge, content, background, lib/solver.js)
+src/games/minesweeper/       module Démineur, indication seule (content, background, lib/solver.js)
 data/                        dictionnaires (CC BY-SA 4.0, voir LICENSES.md)
 ```
 
@@ -105,7 +118,7 @@ un onglet dans le popup (`data-pref` pour les réglages).
 
 ```bash
 npm test                 # tests unitaires (node --test), hors ligne
-npm run e2e              # extension réelle, Chromium headless : Kahoot 9, BombParty 8, skribbl 6, Wordle 5, Sudoku 4 (pages simulées)
+npm run e2e              # extension réelle, Chromium headless : Kahoot 9, BombParty 8, skribbl 6, Wordle 5, Sudoku 4, Démineur 3
 npm run live             # Kahoot : partie solo réelle (voir docs/kahoot.md pour classic / challenge)
 npm run live:bombparty   # BombParty : partie réelle en salle PRIVÉE jklm (joueur avec extension + figurant)
 npm run dictionaries     # reconstruit data/words-*.txt (sources figées)

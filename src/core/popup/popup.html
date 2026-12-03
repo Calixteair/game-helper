@@ -15,6 +15,7 @@
     <button type="button" role="tab" data-tab="skribbl">skribbl</button>
     <button type="button" role="tab" data-tab="wordle">Wordle</button>
     <button type="button" role="tab" data-tab="sudoku">Sudoku</button>
+    <button type="button" role="tab" data-tab="minesweeper">Démineur</button>
     <button type="button" role="tab" data-tab="ai">IA</button>
   </nav>
   <p id="popup-error" class="muted error"></p>
@@ -160,6 +161,14 @@
       <label>Délai min (ms)<input type="number" data-pref="sdDelayMin" min="0" max="20000" step="250"></label>
       <label>Délai max (ms)<input type="number" data-pref="sdDelayMax" min="0" max="20000" step="250"></label>
     </div>
+  </section>
+  </div>
+
+  <div class="panel" data-panel="minesweeper" hidden>
+  <section>
+    <label class="switch"><input type="checkbox" data-pref="msEnabled"> <span>Démineur actif</span></label>
+    <p class="muted">Indication seule : 🟩 cases sûres, 🟥 mines certaines, 🟨 sinon la case la moins risquée
+      (probabilité exacte). minesweeper.online détecte et signale les clics simulés : l'extension ne clique jamais.</p>
   </section>
   </div>
 
