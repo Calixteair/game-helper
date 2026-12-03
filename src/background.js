@@ -6,9 +6,10 @@ import { askLlm } from './core/lib/llm.js';
 import { getAiSettings } from './core/settings.js';
 import { createTrustedInput } from './core/trusted-input.js';
 import { createKahootModule } from './games/kahoot/background.js';
+import { createBombPartyModule } from './games/bombparty/background.js';
 
 const trusted = createTrustedInput();
-const MODULES = [createKahootModule(trusted)];
+const MODULES = [createKahootModule(trusted), createBombPartyModule()];
 const byId = new Map(MODULES.map((m) => [m.id, m]));
 
 // --- Gestionnaires communs (popup) ---
@@ -61,7 +62,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'toggle-mode') return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const module = MODULES.find((m) => m.frameUrl.test(tab?.url ?? ''));
+  const module = MODULES.find((m) => (m.tabUrl ?? m.frameUrl).test(tab?.url ?? ''));
   await module?.toggleMode?.().catch(() => {});
 });
 

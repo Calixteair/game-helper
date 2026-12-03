@@ -2,6 +2,7 @@
 
 import { extractUuid } from '../lib/text.js';
 import { AI_DEFAULTS } from '../lib/llm.js';
+import { BP_DEFAULTS } from '../../games/bombparty/defaults.js';
 
 const CLICK_DEFAULTS = { mode: 'hint', clickMinConfidence: 0.8, clickDelayMin: 800, clickDelayMax: 2500 };
 const AI_TEXT_FIELDS = ['openrouterModel', 'claudeModel', 'ollamaUrl', 'ollamaModel'];
@@ -116,6 +117,46 @@ async function applyManualId(raw) {
   $('manual-status').textContent = manualQuizId ? 'Enregistré : pris en compte à la prochaine question.' : 'Effacé.';
 }
 
+// --- Onglets : ouvert sur le jeu de l'onglet actif ---
+
+function selectTab(name) {
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== name; });
+}
+
+async function initTabs() {
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
+  const tab = await activeTab();
+  selectTab(/^https:\/\/jklm\.fun\//.test(tab?.url ?? '') ? 'bombparty' : 'kahoot');
+}
+
+// --- Réglages génériques : <… data-pref="clé"> (data-scale : affiché ×N, stocké ÷N) ---
+
+function readControl(el) {
+  if (el.type === 'checkbox') return el.checked;
+  if (el.type === 'number') return Number(el.value) / Number(el.dataset.scale ?? 1);
+  return el.value;
+}
+
+function writeControl(el, value) {
+  if (el.type === 'checkbox') el.checked = Boolean(value);
+  else if (el.type === 'radio') el.checked = el.value === value;
+  else if (el.type === 'number') el.value = String(Math.round(Number(value) * Number(el.dataset.scale ?? 1) * 100) / 100);
+  else el.value = value;
+}
+
+async function bindPrefs(defaults) {
+  const stored = await chrome.storage.local.get(defaults);
+  document.querySelectorAll('[data-pref]').forEach((el) => {
+    const key = el.dataset.pref;
+    if (!(key in defaults)) return;
+    writeControl(el, stored[key]);
+    el.addEventListener('change', () => {
+      if (el.type !== 'radio' || el.checked) save({ [key]: readControl(el) });
+    });
+  });
+}
+
 function init() {
   $('enabled').addEventListener('change', (e) => chrome.storage.local.set({ enabled: e.target.checked }));
   $('manual-form').addEventListener('submit', (e) => {
@@ -125,6 +166,8 @@ function init() {
   $('manual-clear').addEventListener('click', () => applyManualId('').catch(showError));
   $('ai-test').addEventListener('click', () => testAi().catch(showError));
   bindSettings();
+  initTabs().catch(showError);
+  bindPrefs(BP_DEFAULTS).catch(showError);
   loadSettings().catch(showError);
   refreshStatus().catch(showError);
   // Rafraîchi quand l'état d'un onglet change (storage.session), pas par polling.
@@ -132,7 +175,7 @@ function init() {
 }
 
 function showError(err) {
-  $('hint').textContent = `Erreur : ${err?.message ?? err}`;
+  $('popup-error').textContent = `Erreur : ${err?.message ?? err}`;
 }
 
 init();

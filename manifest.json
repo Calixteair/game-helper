@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Game Helper (POC)",
-  "version": "0.3.0",
-  "description": "POC multi-jeux : Kahoot (réponse exacte, IA, auto-clic) et BombParty (à venir).",
+  "version": "0.4.0",
+  "description": "POC multi-jeux : Kahoot (réponse exacte, IA, auto-clic) et BombParty (mot proposé ou tapé).",
   "permissions": [
     "storage",
-    "debugger"
+    "debugger",
+    "activeTab"
   ],
   "host_permissions": [
     "https://kahoot.it/*",
@@ -41,6 +42,30 @@
         "src/games/kahoot/content.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://phoenix.jklm.fun/games/bombparty/*",
+        "https://falcon.jklm.fun/games/bombparty/*"
+      ],
+      "js": [
+        "src/games/bombparty/bridge.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://phoenix.jklm.fun/games/bombparty/*",
+        "https://falcon.jklm.fun/games/bombparty/*"
+      ],
+      "js": [
+        "src/core/content/kit.js",
+        "src/games/bombparty/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
     }
   ],
   "action": {

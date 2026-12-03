@@ -2,17 +2,24 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Kahoot Helper</title>
+  <title>Game Helper</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
-    <h1>Kahoot Helper <span class="tag">POC v0.3</span></h1>
-    <label class="switch" title="Activer / désactiver">
-      <input type="checkbox" id="enabled">
-      <span>Actif</span>
-    </label>
+    <h1>Game Helper <span class="tag">POC v0.4</span></h1>
   </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="kahoot">Kahoot</button>
+    <button type="button" role="tab" data-tab="bombparty">BombParty</button>
+    <button type="button" role="tab" data-tab="ai">IA</button>
+  </nav>
+  <p id="popup-error" class="muted error"></p>
+
+  <div class="panel" data-panel="kahoot">
+  <section>
+    <label class="switch"><input type="checkbox" id="enabled"> <span>Kahoot actif</span></label>
+  </section>
 
   <section>
     <h2>Partie en cours</h2>
@@ -45,6 +52,54 @@
   </section>
 
   <section>
+    <h2>ID de quiz manuel</h2>
+    <form id="manual-form">
+      <input id="manual-id" type="text" placeholder="UUID ou lien create.kahoot.it/details/…" autocomplete="off" spellcheck="false">
+      <div class="row">
+        <button type="submit">Enregistrer</button>
+        <button type="button" id="manual-clear" class="secondary">Effacer</button>
+      </div>
+      <p id="manual-status" class="muted"></p>
+    </form>
+  </section>
+
+  </div>
+
+  <div class="panel" data-panel="bombparty" hidden>
+  <section>
+    <label class="switch"><input type="checkbox" data-pref="bpEnabled"> <span>BombParty actif</span></label>
+  </section>
+  <section>
+    <h2>Mode <span class="muted inline">Alt+Maj+K pour basculer</span></h2>
+    <label class="radio"><input type="radio" name="bpMode" data-pref="bpMode" value="hint"> Indication (le mot s'affiche)</label>
+    <label class="radio"><input type="radio" name="bpMode" data-pref="bpMode" value="type"> Frappe auto (rythme humain)</label>
+    <p class="muted">Les autres joueurs voient ta frappe en direct : garde une vitesse et une réaction humaines.</p>
+    <div class="grid">
+      <label>Vitesse (mots/min)<input type="number" data-pref="bpWpm" min="20" max="200" step="5"></label>
+      <label>Fautes corrigées (%)<input type="number" data-pref="bpTypoRate" data-scale="100" min="0" max="20" step="1"></label>
+      <label>Réaction min (ms)<input type="number" data-pref="bpReactionMin" min="0" max="5000" step="100"></label>
+      <label>Réaction max (ms)<input type="number" data-pref="bpReactionMax" min="0" max="5000" step="100"></label>
+    </div>
+  </section>
+  <section>
+    <h2>Mots</h2>
+    <div class="grid">
+      <label class="wide">Dictionnaire
+        <select data-pref="bpLang">
+          <option value="auto">Langue du salon</option>
+          <option value="fr">Français</option>
+          <option value="en">Anglais</option>
+        </select>
+      </label>
+      <label>Longueur min<input type="number" data-pref="bpMinLength" min="2" max="15"></label>
+      <label>Longueur max<input type="number" data-pref="bpMaxLength" min="3" max="25"></label>
+    </div>
+    <label class="radio"><input type="checkbox" data-pref="bpPreferBonus"> Préférer les lettres bonus manquantes (vie en plus)</label>
+  </section>
+  </div>
+
+  <div class="panel" data-panel="ai" hidden>
+  <section>
     <h2>IA (dernier recours)</h2>
     <select id="aiProvider">
       <option value="">Désactivée</option>
@@ -70,17 +125,7 @@
     <p id="ai-status" class="muted"></p>
   </section>
 
-  <section>
-    <h2>ID de quiz manuel</h2>
-    <form id="manual-form">
-      <input id="manual-id" type="text" placeholder="UUID ou lien create.kahoot.it/details/…" autocomplete="off" spellcheck="false">
-      <div class="row">
-        <button type="submit">Enregistrer</button>
-        <button type="button" id="manual-clear" class="secondary">Effacer</button>
-      </div>
-      <p id="manual-status" class="muted"></p>
-    </form>
-  </section>
+  </div>
 
   <script type="module" src="popup.js"></script>
 </body>

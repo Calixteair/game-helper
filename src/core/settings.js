@@ -1,4 +1,6 @@
-// Réglages communs à tous les jeux : fournisseur IA et clés (lus uniquement dans le service worker).
+// Réglages communs à tous les jeux : fournisseur IA et clés. Le code de l'extension ne les lit que dans le service
+// worker, mais chrome.storage.local reste techniquement lisible par les content scripts (risque si un moteur de
+// rendu était compromis) : profil de navigateur de confiance uniquement.
 
 const AI_FIELDS = ['claudeKey', 'claudeModel', 'openrouterKey', 'openrouterModel', 'ollamaUrl', 'ollamaModel'];
 

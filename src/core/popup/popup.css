@@ -69,3 +69,9 @@ select, input[type="number"], input[type="password"] {
 .provider.active { display: grid; }
 .muted.inline { display: inline; margin: 0 0 0 4px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 #click-options.off { opacity: .45; }
+
+.tabs { display: flex; gap: 4px; margin: 4px 0 2px; }
+.tabs button { flex: 1; color: var(--muted); background: var(--panel); border-radius: 6px 6px 0 0; }
+.tabs button[aria-selected="true"] { color: #052e16; background: var(--accent); }
+.panel[hidden] { display: none; }
+.muted.error { color: #f87171; }
