@@ -8,13 +8,13 @@
   kit commun des content scripts ; Kahoot devenu `src/games/kahoot` sans changement fonctionnel (tests, E2E, partie réelle).
 - Popup à onglets (un par jeu + IA), réglages génériques `data-pref`.
 
-### 🟡 Phase B — Module BombParty (jklm.fun)
+### ✅ Phase B — Module BombParty (jklm.fun)
 - ✅ Protocole relevé dans le code du jeu (socket.io : nextTurn / correctWord / failWord ; pas de contrôle isTrusted).
 - ✅ Dictionnaires FR/EN (listes MIT) classés par fréquence (FrequencyWords, CC BY-SA 4.0) : mots courants d'abord.
 - ✅ Indication + frappe auto humaine (vitesse, réaction, fautes corrigées), autre mot si refus, lettres bonus.
 - ✅ E2E local (page jeu simulée, piège parentWindow du vrai game.js inclus) 9/9.
 - ✅ Relecture critique : 1 critique (canal postMessage du jeu détourné), 3 importants, 10 mineurs — corrigés.
-- 🔜 **Partie réelle** en salle privée (`npm run live:bombparty`) : en attente de ton feu vert.
+- ✅ **Partie réelle** : validé par l'utilisateur (2026-12-03). `npm run live:bombparty` journalise désormais chaque événement et prend des captures.
 
 ### ⏳ Phase C — Suite
 - PopSauce (jklm.fun, blind test en images) : candidat naturel pour l'IA multimodale.

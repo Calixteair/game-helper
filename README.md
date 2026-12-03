@@ -9,7 +9,7 @@ Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un 
 | Jeu | Site | Ce que fait le module | Statut |
 |---|---|---|---|
 | **Kahoot** | kahoot.it | Surligne la bonne réponse (API quiz publique, challenge, recherche, IA en dernier recours) ; auto-clic optionnel | Testé en parties réelles : solo 8/8, challenge 14/14, classic 14/14 |
-| **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 9/9 (page simulée fidèle au code du jeu) ; partie réelle à valider |
+| **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 9/9 (page simulée fidèle au code du jeu) ; validé en partie réelle |
 
 ## Installation
 
