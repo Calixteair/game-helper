@@ -3,6 +3,7 @@
 import { extractUuid } from '../lib/text.js';
 import { AI_DEFAULTS } from '../lib/llm.js';
 import { BP_DEFAULTS } from '../../games/bombparty/defaults.js';
+import { SK_DEFAULTS } from '../../games/skribbl/defaults.js';
 
 const CLICK_DEFAULTS = { mode: 'hint', clickMinConfidence: 0.8, clickDelayMin: 800, clickDelayMax: 2500 };
 const AI_TEXT_FIELDS = ['openrouterModel', 'claudeModel', 'ollamaUrl', 'ollamaModel'];
@@ -127,7 +128,8 @@ function selectTab(name) {
 async function initTabs() {
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
   const tab = await activeTab();
-  selectTab(/^https:\/\/jklm\.fun\//.test(tab?.url ?? '') ? 'bombparty' : 'kahoot');
+  const url = tab?.url ?? '';
+  selectTab(/^https:\/\/jklm\.fun\//.test(url) ? 'bombparty' : /^https:\/\/skribbl\.io\//.test(url) ? 'skribbl' : 'kahoot');
 }
 
 // --- Réglages génériques : <… data-pref="clé"> (data-scale : affiché ×N, stocké ÷N) ---
@@ -157,6 +159,21 @@ async function bindPrefs(defaults) {
   });
 }
 
+// --- skribbl : mots appris ---
+
+async function showLearned() {
+  const { skLearned_fr: fr = [], skLearned_en: en = [] } = await chrome.storage.local.get(['skLearned_fr', 'skLearned_en']);
+  $('sk-learned').textContent = `${fr.length} en français, ${en.length} en anglais`;
+}
+
+async function initLearned() {
+  $('sk-forget').addEventListener('click', async () => {
+    await chrome.storage.local.remove(['skLearned_fr', 'skLearned_en']);
+    await showLearned();
+  });
+  await showLearned();
+}
+
 function init() {
   $('enabled').addEventListener('change', (e) => chrome.storage.local.set({ enabled: e.target.checked }));
   $('manual-form').addEventListener('submit', (e) => {
@@ -167,7 +184,8 @@ function init() {
   $('ai-test').addEventListener('click', () => testAi().catch(showError));
   bindSettings();
   initTabs().catch(showError);
-  bindPrefs(BP_DEFAULTS).catch(showError);
+  bindPrefs({ ...BP_DEFAULTS, ...SK_DEFAULTS }).catch(showError);
+  initLearned().catch(showError);
   loadSettings().catch(showError);
   refreshStatus().catch(showError);
   // Rafraîchi quand l'état d'un onglet change (storage.session), pas par polling.

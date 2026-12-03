@@ -46,5 +46,19 @@ async function build(lang, { repo, ref }) {
   console.log(`${lang} : ${clean.length} mots dont ${common.length} courants (${repo}@${ref.slice(0, 7)})`);
 }
 
+// Mots « à dessiner » (skribbl.io) : noms concrets, expressions. Seulement en français pour l'instant.
+const PICTIONARY = { fr: { repo: 'Naereen/Free-dictionnaries-for-Pictionnary', ref: '3455b60a5d7b588c362145f5be82a1c4b933c9dd', path: 'dist/dictionnaire_pictionnary_francais.txt' } };
+
+async function buildPictionary(lang, { repo, ref, path }) {
+  const url = `https://raw.githubusercontent.com/${repo}/${ref}/${path}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  // Expressions acceptées (« tour eiffel ») : lettres, espaces, tirets, apostrophes.
+  const words = [...new Set((await res.text()).split('\n').map((w) => w.trim().toLowerCase()).filter((w) => /^[\p{L}][\p{L} '’-]{0,38}[\p{L}]$/u.test(w)))];
+  writeFileSync(resolve(OUT, `pictionary-${lang}.txt`), `${words.join('\n')}\n`);
+  console.log(`pictionary ${lang} : ${words.length} mots (${repo}@${ref.slice(0, 7)})`);
+}
+
 mkdirSync(OUT, { recursive: true });
 for (const [lang, source] of Object.entries(SOURCES)) await build(lang, source);
+for (const [lang, source] of Object.entries(PICTIONARY)) await buildPictionary(lang, source);

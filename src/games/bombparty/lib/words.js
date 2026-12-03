@@ -1,33 +1,12 @@
 // BombParty : choisir un mot du dictionnaire qui contient la syllabe demandée.
 // Logique pure (aucune API navigateur) : testée sous Node, utilisée par le service worker.
 
-/**
- * Forme de comparaison ET de frappe : minuscules, sans accents, ligatures éclatées (« Cœur » -> « coeur »).
- * Le jeu ramène lui-même tout mot à a-z : c'est la forme canonique, la plus sûre à taper.
- */
-export function fold(text) {
-  return String(text ?? '')
-    .toLowerCase()
-    .replace(/œ/g, 'oe')
-    .replace(/æ/g, 'ae')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
+import { createDictionary, fold } from '../../../core/lib/dictionary.js';
 
-const RARE_MARKER = '#rare';
+export { createDictionary, fold };
+
 // Un mot rare se remarque et risque d'être absent du dictionnaire du jeu : fortement pénalisé.
 const RARE_PENALTY = 4;
-
-/**
- * Dictionnaire (fichiers data/words-<langue>.txt) : mots courants par fréquence décroissante, une ligne « #rare »,
- * puis les autres. Sans marqueur, tous les mots sont considérés courants. L'index d'un mot = sa rareté.
- */
-export function createDictionary(text) {
-  const lines = String(text).split('\n').map((w) => w.trim()).filter(Boolean);
-  const marker = lines.indexOf(RARE_MARKER);
-  const words = marker < 0 ? lines : [...lines.slice(0, marker), ...lines.slice(marker + 1)];
-  return { words, folded: words.map(fold), commonCount: marker < 0 ? words.length : marker };
-}
 
 /** Nombre de lettres encore manquantes (alphabet bonus) que ce mot apporterait. */
 function bonusScore(foldedWord, missing) {

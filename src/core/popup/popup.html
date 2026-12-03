@@ -12,6 +12,7 @@
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" data-tab="kahoot">Kahoot</button>
     <button type="button" role="tab" data-tab="bombparty">BombParty</button>
+    <button type="button" role="tab" data-tab="skribbl">skribbl</button>
     <button type="button" role="tab" data-tab="ai">IA</button>
   </nav>
   <p id="popup-error" class="muted error"></p>
@@ -95,6 +96,36 @@
       <label>Longueur max<input type="number" data-pref="bpMaxLength" min="3" max="25"></label>
     </div>
     <label class="radio"><input type="checkbox" data-pref="bpPreferBonus"> Préférer les lettres bonus manquantes (vie en plus)</label>
+  </section>
+  </div>
+
+  <div class="panel" data-panel="skribbl" hidden>
+  <section>
+    <label class="switch"><input type="checkbox" data-pref="skEnabled"> <span>skribbl.io actif</span></label>
+  </section>
+  <section>
+    <h2>Mode <span class="muted inline">Alt+Maj+K pour basculer</span></h2>
+    <label class="radio"><input type="radio" name="skMode" data-pref="skMode" value="hint"> Indication (mots possibles affichés)</label>
+    <label class="radio"><input type="radio" name="skMode" data-pref="skMode" value="type"> Propositions auto dans le chat</label>
+    <p class="muted">Le chat est visible de tous : propositions espacées et limitées par manche.</p>
+    <div class="grid">
+      <label class="wide">Propositions max par manche<input type="number" data-pref="skMaxGuesses" min="1" max="15"></label>
+      <label>Intervalle min (ms)<input type="number" data-pref="skGuessMin" min="1000" max="30000" step="500"></label>
+      <label>Intervalle max (ms)<input type="number" data-pref="skGuessMax" min="1000" max="30000" step="500"></label>
+      <label class="wide">Dictionnaire
+        <select data-pref="skLang">
+          <option value="auto">Langue du salon</option>
+          <option value="fr">Français</option>
+          <option value="en">Anglais</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <section>
+    <h2>Mots appris</h2>
+    <p class="muted">Mots vus en fin de manche ou dessinés par toi : proposés en premier ensuite.</p>
+    <p id="sk-learned" class="muted"></p>
+    <div class="row"><button type="button" id="sk-forget" class="secondary">Oublier les mots appris</button></div>
   </section>
   </div>
 

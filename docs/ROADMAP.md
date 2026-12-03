@@ -12,9 +12,17 @@
 - ✅ Protocole relevé dans le code du jeu (socket.io : nextTurn / correctWord / failWord ; pas de contrôle isTrusted).
 - ✅ Dictionnaires FR/EN (listes MIT) classés par fréquence (FrequencyWords, CC BY-SA 4.0) : mots courants d'abord.
 - ✅ Indication + frappe auto humaine (vitesse, réaction, fautes corrigées), autre mot si refus, lettres bonus.
-- ✅ E2E local (page jeu simulée, piège parentWindow du vrai game.js inclus) 9/9.
+- ✅ E2E local (page jeu simulée, piège parentWindow du vrai game.js inclus) 8/8.
 - ✅ Relecture critique : 1 critique (canal postMessage du jeu détourné), 3 importants, 10 mineurs — corrigés.
 - ✅ **Partie réelle** : validé par l'utilisateur (2026-12-03). `npm run live:bombparty` journalise désormais chaque événement et prend des captures.
+
+### ✅ Module skribbl.io (v0.5)
+- Motif de l'indice → candidats (appris > Pictionary FR > courants > rares), expressions, mode mot caché.
+- Apprentissage fiable des mots (fin de manche validée par le motif, mot dessiné), propositions auto plafonnées.
+- E2E local 6/6. 🔜 partie réelle (sur ton accord, comme BombParty).
+
+### 🔜 Modules suivants (ordre validé)
+SUTOM / Wordle → Sudoku → Démineur → 2048 → Cémantix / Pédantix (recherches en cours / faites).
 
 ### ⏳ Phase C — Suite
 - PopSauce (jklm.fun, blind test en images) : candidat naturel pour l'IA multimodale.

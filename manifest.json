@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Game Helper (POC)",
-  "version": "0.4.0",
-  "description": "POC multi-jeux : Kahoot (réponse exacte, IA, auto-clic) et BombParty (mot proposé ou tapé).",
+  "version": "0.5.0",
+  "description": "POC multi-jeux : Kahoot, BombParty, skribbl.io…",
   "permissions": [
     "storage",
     "debugger",
@@ -66,6 +66,16 @@
       ],
       "run_at": "document_idle",
       "all_frames": true
+    },
+    {
+      "matches": [
+        "https://skribbl.io/*"
+      ],
+      "js": [
+        "src/core/content/kit.js",
+        "src/games/skribbl/content.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {

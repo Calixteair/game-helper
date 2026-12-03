@@ -9,7 +9,8 @@ Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un 
 | Jeu | Site | Ce que fait le module | Statut |
 |---|---|---|---|
 | **Kahoot** | kahoot.it | Surligne la bonne réponse (API quiz publique, challenge, recherche, IA en dernier recours) ; auto-clic optionnel | Testé en parties réelles : solo 8/8, challenge 14/14, classic 14/14 |
-| **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 9/9 (page simulée fidèle au code du jeu) ; validé en partie réelle |
+| **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 8/8 (page simulée fidèle au code du jeu) ; validé en partie réelle |
+| **skribbl.io** | skribbl.io | Mots possibles d'après l'indice (`_ a _ _ e`, longueurs, expressions) ; propositions auto plafonnées ; apprend les mots des parties | E2E local 6/6 ; partie réelle à valider |
 
 ## Installation
 
@@ -42,6 +43,20 @@ Une syllabe s'affiche ; il faut taper un mot qui la contient avant que la bombe 
 - **Dictionnaires** : `data/words-fr.txt` (331 775 mots), `data/words-en.txt` (274 932), reconstruits par
   `npm run dictionaries` — voir [data/LICENSES.md](data/LICENSES.md).
 
+## Module skribbl.io
+
+Un joueur dessine, les autres devinent le mot ; l'indice montre la longueur et révèle des lettres au fil du temps.
+
+- **Lecture** : `#game-word .hints .container` — une case `.hint` par caractère (`_` caché, lettre révélée, espace
+  entre deux mots) et `.word-length`. Le code du jeu est fermé (pas de globales) mais le DOM suffit ; pas de contrôle `isTrusted`.
+- **Candidats**, par priorité : **mots appris** > liste Pictionary FR (expressions comprises : « tour eiffel ») >
+  mots courants > mots rares — toujours conformes au motif (longueur, lettres révélées, espaces).
+- **Mots appris** : le mot annoncé en fin de manche (« The word was '…' ») n'est retenu que s'il **colle au motif de la
+  manche jouée** (un message de joueur ne peut pas polluer la liste) ; le mot que tu dessines est retenu aussi.
+  Popup : compteur et bouton « oublier ».
+- **Mode indication** (défaut) : candidats dans le badge. **Mode auto** : propositions dans le chat, espacées
+  (3–7 s) et plafonnées (4 par manche par défaut) — le chat est visible de tous.
+
 ## Module Kahoot
 
 Voir [docs/kahoot.md](docs/kahoot.md) (sources de réponse, IA, auto-clic via débogueur, résultats en parties réelles).
@@ -53,6 +68,7 @@ src/background.js            routeur du service worker : messages « jeu:type »
 src/core/                    commun : réglages IA, LLM, clics réels (débogueur), kit des content scripts, popup
 src/games/kahoot/            module Kahoot
 src/games/bombparty/         module BombParty (bridge, content, background, lib/words.js, defaults.js)
+src/games/skribbl/           module skribbl.io (content, background, lib/pattern.js, defaults.js)
 data/                        dictionnaires (CC BY-SA 4.0, voir LICENSES.md)
 ```
 
@@ -64,7 +80,7 @@ un onglet dans le popup (`data-pref` pour les réglages).
 
 ```bash
 npm test                 # tests unitaires (node --test), hors ligne
-npm run e2e              # extension réelle, Chromium headless : Kahoot (9 scénarios) + BombParty (9, page simulée)
+npm run e2e              # extension réelle, Chromium headless : Kahoot (9) + BombParty (8) + skribbl (6), pages simulées
 npm run live             # Kahoot : partie solo réelle (voir docs/kahoot.md pour classic / challenge)
 npm run live:bombparty   # BombParty : partie réelle en salle PRIVÉE jklm (joueur avec extension + figurant)
 npm run dictionaries     # reconstruit data/words-*.txt (sources figées)

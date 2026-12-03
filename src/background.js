@@ -7,9 +7,10 @@ import { getAiSettings } from './core/settings.js';
 import { createTrustedInput } from './core/trusted-input.js';
 import { createKahootModule } from './games/kahoot/background.js';
 import { createBombPartyModule } from './games/bombparty/background.js';
+import { createSkribblModule } from './games/skribbl/background.js';
 
 const trusted = createTrustedInput();
-const MODULES = [createKahootModule(trusted), createBombPartyModule()];
+const MODULES = [createKahootModule(trusted), createBombPartyModule(), createSkribblModule()];
 const byId = new Map(MODULES.map((m) => [m.id, m]));
 
 // --- Gestionnaires communs (popup) ---
