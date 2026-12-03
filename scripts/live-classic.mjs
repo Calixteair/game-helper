@@ -3,6 +3,7 @@
 // Usage : npm run live:classic [quizId]
 //   KH_DEVICE_TEXT=1  questions et réponses affichées sur l'appareil du joueur
 //   KH_MANUAL=1       ID du quiz « collé dans le popup » (le joueur classic ne peut pas le deviner)
+//   KH_AUTOCLICK=1    l'extension répond seule (débogueur Chrome) ; Kahoot juge chaque clic
 //   KH_HEADLESS=1     sans fenêtre (défaut : fenêtre visible)
 
 import { chromium } from 'playwright';
@@ -88,15 +89,29 @@ async function joinAsPlayer(player, pin) {
 
 // --- Partie ---
 
+/** Verdict affiché par Kahoot sur l'écran du joueur classic après sa réponse. */
+async function playerResult(player) {
+  const result = player.locator(`${sel('correct-answer')}, ${sel('incorrect-answer')}`).first();
+  const shown = await result.waitFor({ timeout: 12_000 }).then(() => true).catch(() => false);
+  if (!shown) return 'none';
+  return (await result.getAttribute('data-functional-selector')) === 'correct-answer';
+}
+
 async function playRound(host, player, quiz, results) {
   const index = results.size;
   const question = quiz.questions[index];
   const seen = await waitForVerdict(player);
   const projected = (await hostQuestionText(host)) || question?.text || `question ${index + 1}`;
   const verdict = judge(seen, question);
-  results.set(index, verdict.ok);
   logVerdict(`[${index + 1}] ${projected}`, seen, verdict);
-  await answerWith(player, seen);
+  if (process.env.KH_AUTOCLICK === '1') {
+    const kahoot = await playerResult(player);
+    console.log(`    auto-clic → Kahoot : ${{ true: 'CORRECT', false: 'INCORRECT', none: 'aucun clic / temps écoulé' }[kahoot]}`);
+    verdict.ok = kahoot === 'none' ? 'none' : kahoot;
+  } else {
+    await answerWith(player, seen);
+  }
+  results.set(index, verdict.ok);
 }
 
 async function playGame(host, player, quiz) {
@@ -141,7 +156,8 @@ async function main() {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 10_000 }));
     if (process.env.KH_DEBUG === '1') worker.on('console', (msg) => console.log(`  [debug sw] ${msg.text().slice(0, 200)}`));
     const manualQuizId = process.env.KH_MANUAL === '1' ? quizId : null;
-    await worker.evaluate((id) => chrome.storage.local.set({ manualQuizId: id, enabled: true }), manualQuizId);
+    const mode = process.env.KH_AUTOCLICK === '1' ? 'click' : 'hint';
+    await worker.evaluate(([id, m]) => chrome.storage.local.set({ manualQuizId: id, enabled: true, mode: m, clickDelayMin: 400, clickDelayMax: 1200 }), [manualQuizId, mode]);
     console.log(`ID manuel dans le popup : ${manualQuizId ?? 'aucun'}`);
     const host = await context.newPage();
     const pin = await hostGame(host);

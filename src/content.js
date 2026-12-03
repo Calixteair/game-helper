@@ -181,10 +181,27 @@
     return Math.round(min + Math.random() * (max - min));
   }
 
+  /** Centre d'un élément dans le viewport (coordonnées CSS attendues par Input.dispatchMouseEvent). */
+  function centerOf(element) {
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const rect = element.getBoundingClientRect();
+    return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
+  }
+
+  /**
+   * Vrai clic (isTrusted) via le service worker et le débogueur de Chrome : Kahoot rejette element.click().
+   * Hors file d'envoi : un clic ne touche pas à l'état d'onglet et ne doit pas attendre une IA lente.
+   */
+  async function trustedClick(elements) {
+    const result = await rawSend('trusted-click', { points: elements.map(centerOf) });
+    if (!result?.clicked) console.warn('[kahoot-helper] auto-clic impossible', result);
+    return Boolean(result?.clicked);
+  }
+
   /** Sélection multiple : les tuiles cochées, il faut encore valider. */
   function submitIfNeeded() {
     const button = [...document.querySelectorAll('button')].find((b) => !b.disabled && SUBMIT_RE.test(b.innerText.trim()));
-    button?.click();
+    if (button) trustedClick([button]).catch(() => {});
   }
 
   /**
@@ -196,6 +213,8 @@
     if (prefs.mode !== 'click' || question.clickScheduled || !result?.answers?.length) return 0;
     if (result.confidence < Number(prefs.clickMinConfidence)) return 0;
     question.clickScheduled = true;
+    // Attache le débogueur tout de suite : son bandeau décale la page, mieux vaut avant de viser.
+    rawSend('prepare-click').catch(() => {});
     const delay = randomDelay();
     setTimeout(() => clickWhenEnabled(question, result.answers, Date.now() + ENABLE_WAIT_MAX_MS), delay);
     return delay;
@@ -209,9 +228,13 @@
       if (Date.now() < deadline) setTimeout(() => clickWhenEnabled(question, answers, deadline), ENABLE_POLL_MS);
       return;
     }
-    targets.forEach((tile) => tile.click());
     console.debug('[kahoot-helper] auto-clic', answers);
-    setTimeout(submitIfNeeded, 250);
+    trustedClick(targets)
+      .then((ok) => {
+        if (ok) setTimeout(submitIfNeeded, 300);
+        else showBadge('Auto-clic impossible (débogueur refusé ou indisponible) : clique toi-même', 'low');
+      })
+      .catch(() => {});
   }
 
   // --- Boucle principale ---

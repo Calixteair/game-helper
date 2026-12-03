@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Kahoot Helper (POC)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "POC : surligne (ou clique) la bonne réponse Kahoot — API quiz publique, recherche, IA en dernier recours.",
   "permissions": [
-    "storage"
+    "storage",
+    "debugger"
   ],
   "host_permissions": [
     "https://kahoot.it/*",

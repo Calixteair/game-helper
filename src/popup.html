@@ -7,7 +7,7 @@
 </head>
 <body>
   <header>
-    <h1>Kahoot Helper <span class="tag">POC v0.2</span></h1>
+    <h1>Kahoot Helper <span class="tag">POC v0.3</span></h1>
     <label class="switch" title="Activer / désactiver">
       <input type="checkbox" id="enabled">
       <span>Actif</span>
@@ -27,7 +27,9 @@
   <section>
     <h2>Mode <span class="muted inline">Alt+Maj+K pour basculer</span></h2>
     <label class="radio"><input type="radio" name="mode" value="hint"> Indication (surlignage)</label>
-    <label class="radio"><input type="radio" name="mode" value="click"> Auto-clic <span class="tag">refusé par Kahoot</span></label>
+    <label class="radio"><input type="radio" name="mode" value="click"> Auto-clic <span class="tag">débogueur Chrome</span></label>
+    <p class="muted">Kahoot n'accepte que les vrais clics : l'auto-clic passe par le débogueur de Chrome, qui affiche
+      un bandeau « a commencé à déboguer ce navigateur » pendant la partie. « Annuler » sur ce bandeau le désactive.</p>
     <div id="click-options" class="grid">
       <label>Délai min (ms)<input type="number" id="clickDelayMin" min="0" max="20000" step="100"></label>
       <label>Délai max (ms)<input type="number" id="clickDelayMax" min="0" max="20000" step="100"></label>

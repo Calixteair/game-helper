@@ -79,7 +79,7 @@ const SCENARIOS = [
 function mockPage(scenario) {
   const tiles = scenario.tiles
     // Structure réelle : libellé de forme caché + texte du choix dans question-choice-text-N (absent en classic).
-    .map((text, i) => `<button ${scenario.introDisabledMs ? 'disabled ' : ''}data-functional-selector="answer-${i}" onclick="document.body.dataset.clicked=(document.body.dataset.clicked||'')+'answer-${i},'"><span class="sr">Forme ${i}</span>${
+    .map((text, i) => `<button ${scenario.introDisabledMs ? 'disabled ' : ''}data-functional-selector="answer-${i}" onclick="if(event.isTrusted)document.body.dataset.clicked=(document.body.dataset.clicked||'')+'answer-${i},'"><span class="sr">Forme ${i}</span>${
       text ? `<span data-functional-selector="question-choice-text-${i}">${text}</span>` : ''}</button>`)
     .join('');
   return `<!doctype html><html><body>

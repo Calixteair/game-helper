@@ -8,6 +8,7 @@ import { askLlm, warmUp } from './lib/llm.js';
 import { clip, extractUuid } from './lib/text.js';
 
 const solver = createSolver();
+const KAHOOT_TAB_RE = /^https:\/\/(create\.)?kahoot\.it\//;
 const CHALLENGE_REF_RE = /^[\w-]{1,80}$/;
 const MAX_CHOICES = 12;
 
@@ -118,6 +119,63 @@ async function onQuizTitle({ title }, tabId) {
   return patchCtx(tabId, { quizTitle }, ctx);
 }
 
+// --- Auto-clic : Kahoot n'accepte que des événements isTrusted (anti-bot). Seul le protocole de débogage
+// de Chrome produit de tels clics ; Chrome l'annonce par un bandeau tant que le débogueur est attaché. ---
+
+const attachedTabs = new Set();
+// « Annuler » cliqué sur le bandeau de Chrome : on respecte ce choix et on ne se rattache plus à l'onglet.
+const declinedTabs = new Set();
+const MAX_POINTS = 12;
+const MAX_COORD = 20_000;
+
+async function ensureAttached(tabId) {
+  if (attachedTabs.has(tabId)) return;
+  if (declinedTabs.has(tabId)) throw new Error('débogueur refusé pour cet onglet (bandeau annulé)');
+  try {
+    await chrome.debugger.attach({ tabId }, '1.3');
+  } catch (err) {
+    // Service worker redémarré : nous sommes peut-être déjà attachés. Sinon (DevTools, autre extension) : erreur.
+    if (!/already attached/i.test(err?.message ?? '')) throw err;
+  }
+  attachedTabs.add(tabId);
+}
+
+const validPoint = (p) =>
+  Number.isFinite(p?.x) && Number.isFinite(p?.y) && p.x >= 0 && p.y >= 0 && p.x < MAX_COORD && p.y < MAX_COORD;
+
+async function mouseClick(tabId, { x, y }) {
+  const send = (params) => chrome.debugger.sendCommand({ tabId }, 'Input.dispatchMouseEvent', params);
+  const press = { x, y, button: 'left', clickCount: 1 };
+  await send({ type: 'mouseMoved', x, y });
+  await send({ ...press, type: 'mousePressed' });
+  await send({ ...press, type: 'mouseReleased' });
+}
+
+async function onTrustedClick({ points }, tabId) {
+  if (!Array.isArray(points) || !points.length || points.length > MAX_POINTS || !points.every(validPoint)) {
+    return { ignored: true };
+  }
+  await ensureAttached(tabId);
+  for (const point of points) await mouseClick(tabId, point);
+  return { clicked: points.length };
+}
+
+async function detachAll() {
+  await Promise.all([...attachedTabs].map((tabId) => chrome.debugger.detach({ tabId }).catch(() => {})));
+  attachedTabs.clear();
+}
+
+chrome.debugger.onDetach.addListener(({ tabId }, reason) => {
+  attachedTabs.delete(tabId);
+  if (reason === 'canceled_by_user') declinedTabs.add(tabId);
+});
+
+// Retour au mode indication : plus aucune raison de rester attaché (le bandeau disparaît).
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.mode && changes.mode.newValue !== 'click') detachAll().catch(() => {});
+  if (area === 'local' && changes.mode?.newValue === 'click') declinedTabs.clear();
+});
+
 // Question test du popup : vérifie clé, modèle et latence du fournisseur IA choisi.
 const AI_TEST_PROBE = { text: 'Quelle est la capitale de l’Australie ?', choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'] };
 
@@ -139,7 +197,12 @@ async function toggleMode() {
   await chrome.storage.local.set({ mode: mode === 'click' ? 'hint' : 'click' });
 }
 
+// Réservés aux onglets Kahoot (vérifié dans l'écouteur) : ils pilotent la souris dans l'onglet.
+const KAHOOT_ONLY = new Set(['prepare-click', 'trusted-click']);
+
 const handlers = {
+  'prepare-click': (_payload, tabId) => ensureAttached(tabId).then(() => ({ attached: true })),
+  'trusted-click': onTrustedClick,
   'game-options': async ({ randomAnswers }, tabId) => {
     await warmAi();
     return typeof randomAnswers === 'boolean' ? patchCtx(tabId, { answerOrderFixed: !randomAnswers }) : { ignored: true };
@@ -176,6 +239,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   const handler = Object.hasOwn(handlers, message?.type) ? handlers[message.type] : null;
   const tabId = resolveTabId(message, sender);
+  if (KAHOOT_ONLY.has(message?.type) && !KAHOOT_TAB_RE.test(sender.tab?.url ?? '')) return false;
   if (sender.id !== chrome.runtime.id || !handler || tabId === null) {
     console.debug('[kahoot-helper] message ignoré', message?.type, { handler: Boolean(handler), tabId });
     return false;
@@ -193,5 +257,7 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  attachedTabs.delete(tabId);
+  declinedTabs.delete(tabId);
   clearTab(tabId).catch(() => {});
 });

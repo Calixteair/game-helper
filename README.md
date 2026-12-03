@@ -7,7 +7,7 @@ Projet d'étude : reverse d'une API web, interception WebSocket dans une extensi
 > et les conditions d'utilisation de Kahoot. C'est un POC technique : à utiliser pour apprendre,
 > s'entraîner en solo ou tester ses propres quiz.
 
-**Statut : v0.2 — indication + IA en dernier recours.** L'auto-clic est codé mais **refusé par Kahoot** (voir plus bas) — [roadmap](docs/ROADMAP.md).
+**Statut : v0.3 — indication, IA en dernier recours, auto-clic (via le débogueur de Chrome).** — [roadmap](docs/ROADMAP.md).
 
 ## Comment ça trouve la réponse
 
@@ -76,18 +76,31 @@ Mesures (`scripts/ai-bench.mjs`, 15 vraies questions FR/EN, choix mélangés, 20
 
 Les erreurs viennent surtout des questions dont la réponse est dans une **image** (« Name the country ») : l'IA ne la voit pas.
 
-## Auto-clic : refusé par Kahoot (anti-bot `isTrusted`)
+## Auto-clic (via le débogueur de Chrome)
 
-Le mode auto-clic est codé (délai aléatoire, seuil de confiance, attente de l'activation des tuiles, une seule tentative
-par question) et testé en E2E — mais **en partie réelle, Kahoot ignore le clic**. Le code de Kahoot (décembre 2026) :
+Kahoot n'accepte que les clics « humains » — son code (décembre 2026) :
 
 ```js
 onClick: e => { (_V() || e.isTrusted || !hV) && p(u) }   // tuiles ; idem cases à cocher et touches 1-4
 ```
 
-Seuls les événements `isTrusted` (vraie action matérielle) sont acceptés ; aucun événement créé par un script
-(`click()`, `PointerEvent`, soumission du formulaire, appel direct du handler React) ne passe — vérifié une par une.
-Le mode « indication » n'est pas concerné : c'est toi qui cliques.
+Aucun événement créé par un script (`click()`, `PointerEvent`, soumission du formulaire, appel direct du handler React)
+n'est accepté — vérifié une par une. Le seul moyen de produire un clic `isTrusted` depuis une extension est le
+**protocole de débogage de Chrome** (`chrome.debugger` + `Input.dispatchMouseEvent`), comme le fait Playwright.
+
+**C'est un contournement explicite de la protection anti-triche de Kahoot**, et il a un prix visible :
+- permission `debugger` (annoncée par Chrome) ;
+- un **bandeau** « Kahoot Helper a commencé à déboguer ce navigateur » tant que le mode auto-clic est actif sur l'onglet ;
+  **« Annuler » sur ce bandeau désactive l'auto-clic pour cet onglet** (respecté jusqu'au prochain passage en mode auto-clic) ;
+- 100 % de bonnes réponses en ~1 s est bien plus repérable qu'un humain qui clique la tuile surlignée.
+
+Garde-fous : délai aléatoire (réglable, 0,8–2,5 s par défaut), seuil de confiance (80 % par défaut : **jamais** une réponse
+devinée par l'IA), une seule tentative par question, revérification que la question n'a pas changé, attente de l'activation
+des tuiles (désactivées pendant l'intro), « Envoyer » en sélection multiple, débogueur détaché dès le retour au mode
+indication, clics réservés aux onglets Kahoot avec coordonnées validées.
+
+**Testé en parties réelles : solo 8/8 et classic 14/14, chaque clic jugé « correct » par Kahoot lui-même.**
+Raccourci : **Alt+Maj+K** bascule indication ↔ auto-clic.
 
 ## Usage selon le mode de jeu — testé en parties réelles (2026-12-02)
 

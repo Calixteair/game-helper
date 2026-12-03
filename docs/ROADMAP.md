@@ -38,11 +38,13 @@ Manifest MV3, arborescence, README, injection sur `kahoot.it`.
 - Banc `scripts/ai-bench.mjs` : défaut OpenRouter = `deepseek/deepseek-v4.1-flash` (13/15, 435 ms médian).
 - E2E : IA réelle via Ollama local, y compris à froid.
 
-## ⛔ Jalon 4 — Auto-clic : codé, mais refusé par Kahoot
-- Codé et testé en E2E : délai aléatoire, seuil de confiance (80 % : jamais une réponse IA), attente de l'activation des
-  tuiles, une seule tentative par question, revérification que la question n'a pas changé, « Envoyer » en sélection multiple.
-- **Bloquant en partie réelle** : Kahoot n'accepte que les événements `isTrusted` (vérifié dans son code et par 4 méthodes
-  de clic synthétique). Décision en attente : voir README § Auto-clic.
+## ✅ Jalon 4 — Auto-clic (v0.3, 2026-12-03)
+- Délai aléatoire, seuil de confiance (80 % : jamais une réponse IA), attente de l'activation des tuiles, une seule tentative
+  par question, revérification de la question, « Envoyer » en sélection multiple, raccourci Alt+Maj+K.
+- Kahoot n'accepte que les événements `isTrusted` (vérifié dans son code + 4 méthodes de clic synthétique rejetées) :
+  clics réels via `chrome.debugger` (`Input.dispatchMouseEvent`), décision de l'utilisateur en connaissance de cause
+  (contournement anti-triche, bandeau Chrome, permission `debugger`). « Annuler » sur le bandeau est respecté.
+- Parties réelles : solo 8/8, classic 14/14 — chaque clic jugé correct par Kahoot. E2E exigeant `isTrusted`.
 
 ## ⏳ Pistes
 - Envoyer l'**image** de la question aux modèles multimodaux (questions « Name the country »).
