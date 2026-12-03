@@ -10,7 +10,8 @@
     "live:classic": "node scripts/live-classic.mjs",
     "live:login": "node scripts/live-login.mjs",
     "live:challenge": "node scripts/live-challenge.mjs",
-    "dictionaries": "node scripts/build-dictionaries.mjs"
+    "dictionaries": "node scripts/build-dictionaries.mjs",
+    "live:bombparty": "node scripts/live-bombparty.mjs"
   },
   "devDependencies": {
     "playwright": "^1.65.2"
