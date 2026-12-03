@@ -5,6 +5,7 @@ import { AI_DEFAULTS } from '../lib/llm.js';
 import { BP_DEFAULTS } from '../../games/bombparty/defaults.js';
 import { SK_DEFAULTS } from '../../games/skribbl/defaults.js';
 import { WD_DEFAULTS } from '../../games/wordle/defaults.js';
+import { SD_DEFAULTS } from '../../games/sudoku/defaults.js';
 
 const CLICK_DEFAULTS = { mode: 'hint', clickMinConfidence: 0.8, clickDelayMin: 800, clickDelayMax: 2500 };
 const AI_TEXT_FIELDS = ['openrouterModel', 'claudeModel', 'ollamaUrl', 'ollamaModel'];
@@ -131,7 +132,7 @@ async function initTabs() {
   const tab = await activeTab();
   const url = tab?.url ?? '';
   const TAB_BY_URL = [[/^https:\/\/jklm\.fun\//, 'bombparty'], [/^https:\/\/skribbl\.io\//, 'skribbl'],
-    [/^https:\/\/(sutom\.nocle\.fr|www\.nytimes\.com\/games\/wordle)\//, 'wordle']];
+    [/^https:\/\/(sutom\.nocle\.fr|www\.nytimes\.com\/games\/wordle)\//, 'wordle'], [/^https:\/\/sudoku\.com\//, 'sudoku']];
   selectTab(TAB_BY_URL.find(([re]) => re.test(url))?.[1] ?? 'kahoot');
 }
 
@@ -187,7 +188,7 @@ function init() {
   $('ai-test').addEventListener('click', () => testAi().catch(showError));
   bindSettings();
   initTabs().catch(showError);
-  bindPrefs({ ...BP_DEFAULTS, ...SK_DEFAULTS, ...WD_DEFAULTS }).catch(showError);
+  bindPrefs({ ...BP_DEFAULTS, ...SK_DEFAULTS, ...WD_DEFAULTS, ...SD_DEFAULTS }).catch(showError);
   initLearned().catch(showError);
   loadSettings().catch(showError);
   refreshStatus().catch(showError);

@@ -75,3 +75,5 @@ select, input[type="number"], input[type="password"] {
 .tabs button[aria-selected="true"] { color: #052e16; background: var(--accent); }
 .panel[hidden] { display: none; }
 .muted.error { color: #f87171; }
+.tabs { flex-wrap: wrap; }
+.tabs button { flex: 1 1 auto; padding: 5px 4px; font-size: 11px; }

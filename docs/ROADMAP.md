@@ -26,7 +26,8 @@
 - E2E 5/5 : parties simulées gagnées (SUTOM 3 coups, NYT 5), rien tapé sous modale ni par-dessus le joueur.
 
 ### 🔜 Modules suivants (ordre validé) — recherches faites
-- **Sudoku** (sudoku.com) : grille en canvas, état en localStorage ; la solution est livrée au client (non lue).
+- ✅ **Sudoku** (v0.7) : grille de départ seulement (API / sauvegarde / bundle), solveur maison, prochain coup expliqué,
+  erreurs signalées, jeu auto ; E2E 4/4 (solution du site jamais transmise, vérifié).
 - **Démineur** (minesweeper.online) : DOM lisible ; ⚠️ clics simulés détectés ET remontés au serveur (anti-triche).
 - **2048** (play2048.co) : canvas Pixi, état localStorage obfusqué (XOR + base64), `keydown` avec `e.code`.
 - **Cémantix / Pédantix** : ⚠️ anti-automatisation (faux scores si soumission scriptée, fausse victoire sans Origin)

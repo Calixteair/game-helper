@@ -14,6 +14,7 @@
     <button type="button" role="tab" data-tab="bombparty">BombParty</button>
     <button type="button" role="tab" data-tab="skribbl">skribbl</button>
     <button type="button" role="tab" data-tab="wordle">Wordle</button>
+    <button type="button" role="tab" data-tab="sudoku">Sudoku</button>
     <button type="button" role="tab" data-tab="ai">IA</button>
   </nav>
   <p id="popup-error" class="muted error"></p>
@@ -142,6 +143,22 @@
     <div class="grid">
       <label>Réflexion min (ms)<input type="number" data-pref="wdDelayMin" min="0" max="20000" step="250"></label>
       <label>Réflexion max (ms)<input type="number" data-pref="wdDelayMax" min="0" max="20000" step="250"></label>
+    </div>
+  </section>
+  </div>
+
+  <div class="panel" data-panel="sudoku" hidden>
+  <section>
+    <label class="switch"><input type="checkbox" data-pref="sdEnabled"> <span>Sudoku actif</span></label>
+    <p class="muted">Notre solveur part de la grille de départ ; la solution envoyée par le site n'est jamais lue.</p>
+  </section>
+  <section>
+    <h2>Mode <span class="muted inline">Alt+Maj+K pour basculer</span></h2>
+    <label class="radio"><input type="radio" name="sdMode" data-pref="sdMode" value="hint"> Indication (case + chiffre + technique)</label>
+    <label class="radio"><input type="radio" name="sdMode" data-pref="sdMode" value="type"> Auto (joué case par case)</label>
+    <div class="grid">
+      <label>Délai min (ms)<input type="number" data-pref="sdDelayMin" min="0" max="20000" step="250"></label>
+      <label>Délai max (ms)<input type="number" data-pref="sdDelayMax" min="0" max="20000" step="250"></label>
     </div>
   </section>
   </div>

@@ -11,6 +11,7 @@ Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un 
 | **Kahoot** | kahoot.it | Surligne la bonne réponse (API quiz publique, challenge, recherche, IA en dernier recours) ; auto-clic optionnel | Testé en parties réelles : solo 8/8, challenge 14/14, classic 14/14 |
 | **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 8/8 (page simulée fidèle au code du jeu) ; validé en partie réelle |
 | **Wordle / SUTOM** | nytimes.com, sutom.nocle.fr | Solveur honnête (couleurs seulement) : meilleur mot à jouer ; saisie auto optionnelle | E2E local 5/5 (parties simulées gagnées en 3 et 5 coups) |
+| **Sudoku** | sudoku.com | Prochain coup « pédagogique » (case, chiffre, technique), erreurs signalées ; jeu auto optionnel | E2E local 4/4 (grille entière jouée) |
 | **skribbl.io** | skribbl.io | Mots possibles d'après l'indice (`_ a _ _ e`, longueurs, expressions) ; propositions auto plafonnées ; apprend les mots des parties | E2E local 6/6 ; partie réelle à valider |
 
 ## Installation
@@ -69,6 +70,16 @@ Un joueur dessine, les autres devinent le mot ; l'indice montre la longueur et r
   Saisie auto : `keypress` (SUTOM) / `keydown` sur `window` (NYT) — jamais pendant une animation, une fenêtre
   modale, ou quand tu es en train de taper.
 
+## Module Sudoku (sudoku.com)
+
+- **Honnête** : le site envoie la solution au navigateur (API, sauvegarde, niveaux embarqués) — `bridge.js` ne lit et
+  ne transmet que la **grille de départ** (`mission`) et les **chiffres saisis** ; notre solveur (propagation + retour
+  arrière) trouve la solution lui-même. Un test E2E échoue si la solution du site passe par le pont.
+- **Prochain coup** expliqué : seul chiffre possible dans une case > seule place pour un chiffre dans une ligne /
+  colonne / région > déduction du solveur. Chiffres saisis faux signalés (et jamais joué par-dessus en auto).
+- Grille dessinée en **canvas** (chiffres en tracés vectoriels, pas de texte) : la case est surlignée par-dessus ;
+  en auto, clic sur la case puis sur le pavé `#numpad` (événements synthétiques acceptés par le jeu).
+
 ## Module Kahoot
 
 Voir [docs/kahoot.md](docs/kahoot.md) (sources de réponse, IA, auto-clic via débogueur, résultats en parties réelles).
@@ -82,6 +93,7 @@ src/games/kahoot/            module Kahoot
 src/games/bombparty/         module BombParty (bridge, content, background, lib/words.js, defaults.js)
 src/games/skribbl/           module skribbl.io (content, background, lib/pattern.js, defaults.js)
 src/games/wordle/            module Wordle / SUTOM (content à deux adaptateurs, background, lib/solver.js)
+src/games/sudoku/            module Sudoku (bridge, content, background, lib/solver.js)
 data/                        dictionnaires (CC BY-SA 4.0, voir LICENSES.md)
 ```
 
@@ -93,7 +105,7 @@ un onglet dans le popup (`data-pref` pour les réglages).
 
 ```bash
 npm test                 # tests unitaires (node --test), hors ligne
-npm run e2e              # extension réelle, Chromium headless : Kahoot (9) + BombParty (8) + skribbl (6) + Wordle (5), pages simulées
+npm run e2e              # extension réelle, Chromium headless : Kahoot 9, BombParty 8, skribbl 6, Wordle 5, Sudoku 4 (pages simulées)
 npm run live             # Kahoot : partie solo réelle (voir docs/kahoot.md pour classic / challenge)
 npm run live:bombparty   # BombParty : partie réelle en salle PRIVÉE jklm (joueur avec extension + figurant)
 npm run dictionaries     # reconstruit data/words-*.txt (sources figées)

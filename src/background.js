@@ -9,9 +9,10 @@ import { createKahootModule } from './games/kahoot/background.js';
 import { createBombPartyModule } from './games/bombparty/background.js';
 import { createSkribblModule } from './games/skribbl/background.js';
 import { createWordleModule } from './games/wordle/background.js';
+import { createSudokuModule } from './games/sudoku/background.js';
 
 const trusted = createTrustedInput();
-const MODULES = [createKahootModule(trusted), createBombPartyModule(), createSkribblModule(), createWordleModule()];
+const MODULES = [createKahootModule(trusted), createBombPartyModule(), createSkribblModule(), createWordleModule(), createSudokuModule()];
 const byId = new Map(MODULES.map((m) => [m.id, m]));
 
 // --- Gestionnaires communs (popup) ---
