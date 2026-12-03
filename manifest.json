@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Game Helper (POC)",
-  "version": "0.5.0",
-  "description": "POC multi-jeux : Kahoot, BombParty, skribbl.io…",
+  "version": "0.6.0",
+  "description": "POC multi-jeux : Kahoot, BombParty, skribbl.io, Wordle/SUTOM…",
   "permissions": [
     "storage",
     "debugger",
@@ -74,6 +74,17 @@
       "js": [
         "src/core/content/kit.js",
         "src/games/skribbl/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://sutom.nocle.fr/*",
+        "https://www.nytimes.com/games/wordle/*"
+      ],
+      "js": [
+        "src/core/content/kit.js",
+        "src/games/wordle/content.js"
       ],
       "run_at": "document_idle"
     }

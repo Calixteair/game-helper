@@ -13,6 +13,7 @@
     <button type="button" role="tab" data-tab="kahoot">Kahoot</button>
     <button type="button" role="tab" data-tab="bombparty">BombParty</button>
     <button type="button" role="tab" data-tab="skribbl">skribbl</button>
+    <button type="button" role="tab" data-tab="wordle">Wordle</button>
     <button type="button" role="tab" data-tab="ai">IA</button>
   </nav>
   <p id="popup-error" class="muted error"></p>
@@ -126,6 +127,22 @@
     <p class="muted">Mots vus en fin de manche ou dessinés par toi : proposés en premier ensuite.</p>
     <p id="sk-learned" class="muted"></p>
     <div class="row"><button type="button" id="sk-forget" class="secondary">Oublier les mots appris</button></div>
+  </section>
+  </div>
+
+  <div class="panel" data-panel="wordle" hidden>
+  <section>
+    <label class="switch"><input type="checkbox" data-pref="wdEnabled"> <span>Wordle / SUTOM actif</span></label>
+    <p class="muted">Solveur honnête : il n'utilise que les couleurs affichées, jamais le mot du jour.</p>
+  </section>
+  <section>
+    <h2>Mode <span class="muted inline">Alt+Maj+K pour basculer</span></h2>
+    <label class="radio"><input type="radio" name="wdMode" data-pref="wdMode" value="hint"> Indication (meilleur mot affiché)</label>
+    <label class="radio"><input type="radio" name="wdMode" data-pref="wdMode" value="type"> Auto (tapé et validé)</label>
+    <div class="grid">
+      <label>Réflexion min (ms)<input type="number" data-pref="wdDelayMin" min="0" max="20000" step="250"></label>
+      <label>Réflexion max (ms)<input type="number" data-pref="wdDelayMax" min="0" max="20000" step="250"></label>
+    </div>
   </section>
   </div>
 

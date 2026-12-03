@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --test 'test/**/*.test.js'",
     "smoke": "node scripts/smoke-live.mjs",
-    "e2e": "node scripts/e2e.mjs && node scripts/e2e-bombparty.mjs && node scripts/e2e-skribbl.mjs",
+    "e2e": "node scripts/e2e.mjs && node scripts/e2e-bombparty.mjs && node scripts/e2e-skribbl.mjs && node scripts/e2e-wordle.mjs",
     "live": "node scripts/live-solo.mjs",
     "live:classic": "node scripts/live-classic.mjs",
     "live:login": "node scripts/live-login.mjs",

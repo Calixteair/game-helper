@@ -21,8 +21,16 @@
 - Apprentissage fiable des mots (fin de manche validée par le motif, mot dessiné), propositions auto plafonnées.
 - E2E local 6/6. 🔜 partie réelle (sur ton accord, comme BombParty).
 
-### 🔜 Modules suivants (ordre validé)
-SUTOM / Wordle → Sudoku → Démineur → 2048 → Cémantix / Pédantix (recherches en cours / faites).
+### ✅ Module Wordle / SUTOM (v0.6)
+- Solveur (espérance de mots restants), honnête (jamais le mot du jour), SUTOM dans le dictionnaire du jeu.
+- E2E 5/5 : parties simulées gagnées (SUTOM 3 coups, NYT 5), rien tapé sous modale ni par-dessus le joueur.
+
+### 🔜 Modules suivants (ordre validé) — recherches faites
+- **Sudoku** (sudoku.com) : grille en canvas, état en localStorage ; la solution est livrée au client (non lue).
+- **Démineur** (minesweeper.online) : DOM lisible ; ⚠️ clics simulés détectés ET remontés au serveur (anti-triche).
+- **2048** (play2048.co) : canvas Pixi, état localStorage obfusqué (XOR + base64), `keydown` avec `e.code`.
+- **Cémantix / Pédantix** : ⚠️ anti-automatisation (faux scores si soumission scriptée, fausse victoire sans Origin)
+  → suggestions seulement, tu tapes ; modèle frWac (CC-BY, ~2 Go) trop lourd pour l'extension.
 
 ### ⏳ Phase C — Suite
 - PopSauce (jklm.fun, blind test en images) : candidat naturel pour l'IA multimodale.

@@ -10,6 +10,7 @@ Extension Chrome/Chromium (Manifest V3) **multi-jeux** : un module par site, un 
 |---|---|---|---|
 | **Kahoot** | kahoot.it | Surligne la bonne réponse (API quiz publique, challenge, recherche, IA en dernier recours) ; auto-clic optionnel | Testé en parties réelles : solo 8/8, challenge 14/14, classic 14/14 |
 | **BombParty** | jklm.fun | Propose un mot contenant la syllabe (FR/EN) ; frappe auto à rythme humain optionnelle | E2E local 8/8 (page simulée fidèle au code du jeu) ; validé en partie réelle |
+| **Wordle / SUTOM** | nytimes.com, sutom.nocle.fr | Solveur honnête (couleurs seulement) : meilleur mot à jouer ; saisie auto optionnelle | E2E local 5/5 (parties simulées gagnées en 3 et 5 coups) |
 | **skribbl.io** | skribbl.io | Mots possibles d'après l'indice (`_ a _ _ e`, longueurs, expressions) ; propositions auto plafonnées ; apprend les mots des parties | E2E local 6/6 ; partie réelle à valider |
 
 ## Installation
@@ -57,6 +58,17 @@ Un joueur dessine, les autres devinent le mot ; l'indice montre la longueur et r
 - **Mode indication** (défaut) : candidats dans le badge. **Mode auto** : propositions dans le chat, espacées
   (3–7 s) et plafonnées (4 par manche par défaut) — le chat est visible de tous.
 
+## Module Wordle / SUTOM
+
+- **Solveur honnête** : uniquement les couleurs affichées. Les deux sites exposent le mot du jour côté client
+  (fichier SUTOM, API NYT) : **jamais lu**.
+- Coup choisi : celui qui **minimise le nombre attendu de mots restants** (somme des carrés des groupes de couleurs),
+  mots courants d'abord ; règle standard des doublons. SUTOM : première lettre imposée, et on joue dans le
+  dictionnaire public du jeu (`/js/mots/listeMotsProposables.<L>.<X>.js`). Simulation : ≥ 95 % des parties en 6 coups.
+- Lecture : SUTOM `#grille` (classes `bien-place` / `mal-place` / `non-trouve`), NYT tuiles `data-state`.
+  Saisie auto : `keypress` (SUTOM) / `keydown` sur `window` (NYT) — jamais pendant une animation, une fenêtre
+  modale, ou quand tu es en train de taper.
+
 ## Module Kahoot
 
 Voir [docs/kahoot.md](docs/kahoot.md) (sources de réponse, IA, auto-clic via débogueur, résultats en parties réelles).
@@ -69,6 +81,7 @@ src/core/                    commun : réglages IA, LLM, clics réels (débogueu
 src/games/kahoot/            module Kahoot
 src/games/bombparty/         module BombParty (bridge, content, background, lib/words.js, defaults.js)
 src/games/skribbl/           module skribbl.io (content, background, lib/pattern.js, defaults.js)
+src/games/wordle/            module Wordle / SUTOM (content à deux adaptateurs, background, lib/solver.js)
 data/                        dictionnaires (CC BY-SA 4.0, voir LICENSES.md)
 ```
 
@@ -80,7 +93,7 @@ un onglet dans le popup (`data-pref` pour les réglages).
 
 ```bash
 npm test                 # tests unitaires (node --test), hors ligne
-npm run e2e              # extension réelle, Chromium headless : Kahoot (9) + BombParty (8) + skribbl (6), pages simulées
+npm run e2e              # extension réelle, Chromium headless : Kahoot (9) + BombParty (8) + skribbl (6) + Wordle (5), pages simulées
 npm run live             # Kahoot : partie solo réelle (voir docs/kahoot.md pour classic / challenge)
 npm run live:bombparty   # BombParty : partie réelle en salle PRIVÉE jklm (joueur avec extension + figurant)
 npm run dictionaries     # reconstruit data/words-*.txt (sources figées)
