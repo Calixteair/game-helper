@@ -1,8 +1,8 @@
 // Smoke test contre la vraie API Kahoot (réseau requis) : `npm run smoke [quizId]`.
 // Vérifie la source « ID » puis la source « recherche » sur un quiz public.
 
-import { createSolver } from '../src/lib/solver.js';
-import { fetchQuiz } from '../src/lib/kahoot-api.js';
+import { createSolver } from '../src/games/kahoot/lib/solver.js';
+import { fetchQuiz } from '../src/games/kahoot/lib/kahoot-api.js';
 import { QUIZ_ID } from '../test/helpers.js';
 
 const quizId = process.argv[2] ?? QUIZ_ID;

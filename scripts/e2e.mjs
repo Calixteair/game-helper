@@ -127,9 +127,9 @@ async function runScenario(context, worker, scenario, expectedQuiz) {
   // Le surlignage attendu (ou, si on n'en attend aucun, le badge) ; laisse le temps aux relances de
   // l'extension si l'API Kahoot (réelle) répond lentement.
   const expectsHighlight = scenario.expect.tiles ? scenario.expect.tiles.length > 0 : true;
-  await page.waitForSelector(expectsHighlight ? '.kh-correct' : '#kh-badge', { timeout: 20_000 }).catch(() => {});
-  await page.waitForSelector('#kh-badge', { timeout: 5_000 });
-  const badge = await page.textContent('#kh-badge');
+  await page.waitForSelector(expectsHighlight ? '.kh-correct' : '#gh-badge', { timeout: 20_000 }).catch(() => {});
+  await page.waitForSelector('#gh-badge', { timeout: 5_000 });
+  const badge = await page.textContent('#gh-badge');
   const highlighted = await page.$$eval('.kh-correct', (els) => els.map((el) => el.getAttribute('data-functional-selector')));
   // Laisse passer le délai max d'auto-clic (et un éventuel second clic indésirable).
   if (scenario.expect.clicked !== undefined) await page.waitForTimeout(1200);
@@ -156,7 +156,7 @@ async function checkPopup(context, extensionId) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
-  await page.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await page.goto(`chrome-extension://${extensionId}/src/core/popup/popup.html`);
   await page.waitForFunction(() => document.getElementById('hint')?.textContent, null, { timeout: 5000 });
   const hint = await page.textContent('#hint');
   await page.close();
@@ -166,7 +166,7 @@ async function checkPopup(context, extensionId) {
 }
 
 async function main() {
-  const { fetchQuiz } = await import('../src/lib/kahoot-api.js');
+  const { fetchQuiz } = await import('../src/games/kahoot/lib/kahoot-api.js');
   const quiz = await fetchQuiz(QUIZ_ID);
   const userDataDir = mkdtempSync(join(tmpdir(), 'kh-e2e-'));
   const context = await chromium.launchPersistentContext(userDataDir, {

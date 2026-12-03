@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 import { appendFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolve } from 'node:path';
-import { fetchQuiz } from '../src/lib/kahoot-api.js';
+import { fetchQuiz } from '../src/games/kahoot/lib/kahoot-api.js';
 import { findChromium } from './chromium.mjs';
 import { PROFILE } from './live-login.mjs';
 import {

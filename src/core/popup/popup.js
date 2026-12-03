@@ -1,7 +1,7 @@
 // Popup : affiche l'état de l'onglet actif et gère les réglages. Uniquement textContent, jamais innerHTML.
 
-import { extractUuid } from './lib/text.js';
-import { AI_DEFAULTS } from './lib/llm.js';
+import { extractUuid } from '../lib/text.js';
+import { AI_DEFAULTS } from '../lib/llm.js';
 
 const CLICK_DEFAULTS = { mode: 'hint', clickMinConfidence: 0.8, clickDelayMin: 800, clickDelayMax: 2500 };
 const AI_TEXT_FIELDS = ['openrouterModel', 'claudeModel', 'ollamaUrl', 'ollamaModel'];
@@ -43,7 +43,7 @@ async function refreshStatus() {
     $('hint').textContent = 'Ouvre une partie sur kahoot.it pour voir le statut.';
     return;
   }
-  const response = await chrome.runtime.sendMessage({ type: 'status', payload: { tabId: tab.id } });
+  const response = await chrome.runtime.sendMessage({ type: 'kahoot:status', payload: { tabId: tab.id } });
   if (!response?.ok) {
     $('hint').textContent = `Erreur : ${response?.error ?? 'pas de réponse du service worker'}`;
     return;
@@ -99,7 +99,7 @@ function bindSettings() {
 
 async function testAi() {
   $('ai-status').textContent = 'Test en cours…';
-  const response = await chrome.runtime.sendMessage({ type: 'ai-test' });
+  const response = await chrome.runtime.sendMessage({ type: 'core:ai-test' });
   if (!response?.ok) return void ($('ai-status').textContent = `Échec : ${response?.error ?? 'pas de réponse'}`);
   const r = response.result;
   $('ai-status').textContent = r.error ?? `${r.correct ? '✔' : '✘'} « ${r.answer} » en ${r.ms} ms (${r.model})`;

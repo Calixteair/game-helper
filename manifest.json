@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Kahoot Helper (POC)",
+  "name": "Game Helper (POC)",
   "version": "0.3.0",
-  "description": "POC : surligne (ou clique) la bonne réponse Kahoot — API quiz publique, recherche, IA en dernier recours.",
+  "description": "POC multi-jeux : Kahoot (réponse exacte, IA, auto-clic) et BombParty (à venir).",
   "permissions": [
     "storage",
     "debugger"
@@ -26,7 +26,7 @@
         "https://create.kahoot.it/*"
       ],
       "js": [
-        "src/interceptor.js"
+        "src/games/kahoot/interceptor.js"
       ],
       "world": "MAIN",
       "run_at": "document_start"
@@ -37,14 +37,15 @@
         "https://create.kahoot.it/*"
       ],
       "js": [
-        "src/content.js"
+        "src/core/content/kit.js",
+        "src/games/kahoot/content.js"
       ],
       "run_at": "document_start"
     }
   ],
   "action": {
-    "default_popup": "src/popup.html",
-    "default_title": "Kahoot Helper"
+    "default_popup": "src/core/popup/popup.html",
+    "default_title": "Game Helper"
   },
   "commands": {
     "toggle-mode": {

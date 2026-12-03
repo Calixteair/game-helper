@@ -2,7 +2,7 @@
 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { canonical, strict } from '../src/lib/text.js';
+import { canonical, strict } from '../src/core/lib/text.js';
 
 export const TILE = '[data-functional-selector^="answer-"]';
 // Présence des tuiles : « answer-0 » existe toujours ; ne pas confondre avec answer-streak-* (bonus de série).
@@ -54,7 +54,7 @@ export async function readTiles(page) {
       title: document.querySelector('[data-functional-selector="block-title"]')?.innerText.trim() ?? '',
       tiles: tiles.map((el) => el.querySelector('[data-functional-selector^="question-choice-text-"]')?.innerText.trim() ?? ''),
       highlighted: tiles.flatMap((el, i) => (el.classList.contains('kh-correct') ? [i] : [])),
-      badge: document.getElementById('kh-badge')?.textContent ?? null,
+      badge: document.getElementById('gh-badge')?.textContent ?? null,
     };
   }, TILE);
 }
@@ -62,7 +62,7 @@ export async function readTiles(page) {
 /** Attend que l'extension ait traité la question affichée (surlignage ou « pas de réponse »). */
 export async function waitForVerdict(page) {
   await page
-    .waitForFunction(() => document.querySelector('.kh-correct') || /^Pas de/.test(document.getElementById('kh-badge')?.textContent ?? ''), null, { timeout: 8000 })
+    .waitForFunction(() => document.querySelector('.kh-correct') || /^Pas de/.test(document.getElementById('gh-badge')?.textContent ?? ''), null, { timeout: 8000 })
     .catch(() => {});
   return readTiles(page);
 }

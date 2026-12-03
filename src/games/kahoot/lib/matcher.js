@@ -2,7 +2,7 @@
 // aux tuiles affichées. L'hôte peut mélanger l'ordre des réponses : on préfère toujours le texte,
 // mais on n'affirme jamais une tuile sur une correspondance ambiguë.
 
-import { canonical, normalize, similarity, strict } from './text.js';
+import { canonical, normalize, similarity, strict } from '../../../core/lib/text.js';
 
 const FUZZY_THRESHOLD = 0.75;
 

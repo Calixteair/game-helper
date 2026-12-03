@@ -2,7 +2,7 @@
 // On écoute sans rien modifier, et on ne transmet au content script que des métadonnées utiles.
 (() => {
   const TAG = 'kahoot-helper-page';
-  // Copies de src/lib/text.js (UUID_RE) et src/lib/challenge.js (QUIZ_ID_KEYS) : script MAIN, pas d'import.
+  // Copies de src/core/lib/text.js (UUID_RE) et src/games/kahoot/lib/challenge.js (QUIZ_ID_KEYS) : script MAIN, pas d'import.
   const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
   const ID_KEYS = ['quizId', 'kahootId', 'quizUuid'];
   const TITLE_KEYS = ['quizTitle', 'quizName'];

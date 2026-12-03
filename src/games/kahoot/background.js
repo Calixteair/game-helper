@@ -1,0 +1,169 @@
+// Module Kahoot (service worker) : sources exactes (API publique, challenge, recherche) puis IA.
+// Tout ce qui arrive du content script provient in fine de la page : on le valide et on le borne.
+
+import { createSolver } from './lib/solver.js';
+import { fetchChallenge, parseQuiz } from './lib/kahoot-api.js';
+import { inspectChallenge } from './lib/challenge.js';
+import { warmUp } from '../../core/lib/llm.js';
+import { clip, extractUuid } from '../../core/lib/text.js';
+import { getAiSettings, publicAi } from '../../core/settings.js';
+
+const solver = createSolver();
+const CHALLENGE_REF_RE = /^[\w-]{1,80}$/;
+const MAX_CHOICES = 12;
+
+// --- État par onglet (le SW peut être tué : on persiste dans storage.session) ---
+
+const ctxKey = (tabId) => `tab:${tabId}`;
+// Quiz embarqué d'un challenge : à part, car lourd, et relu seulement après un redémarrage du SW.
+const primedKey = (tabId) => `primed:${tabId}`;
+// Identité de la partie : si l'un de ces champs change de valeur, c'est une autre partie.
+const GAME_KEYS = ['challengeRef', 'autoQuizId', 'quizTitle'];
+
+const isNewGame = (ctx, patch) => GAME_KEYS.some((k) => ctx[k] && patch[k] && ctx[k] !== patch[k]);
+
+async function getCtx(tabId) {
+  const stored = await chrome.storage.session.get(ctxKey(tabId));
+  return stored[ctxKey(tabId)] ?? {};
+}
+
+/**
+ * Seul point d'écriture de l'état d'onglet. Nouvelle partie => contexte vierge (plus de quiz
+ * « déjà trouvé » ni de dernière réponse d'une partie précédente). `ctx` évite une relecture.
+ */
+async function patchCtx(tabId, patch, ctx) {
+  const current = ctx ?? (await getCtx(tabId));
+  const next = { ...(isNewGame(current, patch) ? {} : current), ...patch };
+  await chrome.storage.session.set({ [ctxKey(tabId)]: next });
+  return next;
+}
+
+const clearTab = (tabId) => chrome.storage.session.remove([ctxKey(tabId), primedKey(tabId)]);
+
+async function storePrimed(tabId, id, quiz) {
+  solver.prime(id, quiz);
+  await chrome.storage.session.set({ [primedKey(tabId)]: { id, quiz } });
+}
+
+async function restorePrimed(tabId, ctx) {
+  if (!ctx.autoQuizId || solver.has(ctx.autoQuizId)) return;
+  const stored = (await chrome.storage.session.get(primedKey(tabId)))[primedKey(tabId)];
+  if (stored?.id === ctx.autoQuizId) solver.prime(stored.id, stored.quiz);
+}
+
+async function getSettings() {
+  const [stored, ai] = await Promise.all([chrome.storage.local.get(['manualQuizId', 'enabled']), getAiSettings()]);
+  return { manualQuizId: stored.manualQuizId ?? null, enabled: stored.enabled ?? true, ai };
+}
+
+/** Ce que le popup peut voir : jamais les clés. */
+const publicSettings = ({ manualQuizId, enabled, ai }) => ({ manualQuizId, enabled, ...publicAi(ai) });
+
+// --- Validation des entrées venant de la page ---
+
+function sanitizeQuestion(payload) {
+  const index = Number.isInteger(payload.index) && payload.index >= 0 ? payload.index : undefined;
+  const choices = Array.isArray(payload.choices)
+    ? payload.choices.slice(0, MAX_CHOICES).map((c) => clip(c, 300))
+    : [];
+  return { index, text: clip(payload.text, 500), choices, multi: payload.multi === true };
+}
+
+// --- Handlers ---
+
+async function onChallenge({ ref }, tabId) {
+  if (typeof ref !== 'string' || !CHALLENGE_REF_RE.test(ref)) return { ignored: true };
+  const ctx = await getCtx(tabId);
+  if (ctx.challengeRef === ref && ctx.autoQuizId) return { quizId: ctx.autoQuizId };
+  const { quizId, quizJson } = inspectChallenge(await fetchChallenge(ref));
+  const quiz = quizJson ? parseQuiz(quizJson) : null;
+  const autoQuizId = quizId ?? (quiz ? `challenge-${ref}` : ctx.autoQuizId ?? null);
+  if (quiz) await storePrimed(tabId, autoQuizId, quiz);
+  const title = quiz?.title ? { quizTitle: quiz.title } : {};
+  await patchCtx(tabId, { challengeRef: ref, autoQuizId, ...title }, ctx);
+  return { quizId: autoQuizId };
+}
+
+async function onQuestion(payload, tabId) {
+  const [settings, ctx] = await Promise.all([getSettings(), getCtx(tabId)]);
+  if (!settings.enabled) return { disabled: true };
+  // Mélange des réponses désactivé par l'hôte : l'ordre des tuiles est celui du quiz.
+  const probe = { ...sanitizeQuestion(payload), orderFixed: ctx.answerOrderFixed === true };
+  await restorePrimed(tabId, ctx);
+  const result = await solver.solve({ ...ctx, manualQuizId: settings.manualQuizId }, probe, settings.ai);
+  const patch = { last: { ...result, question: probe.text, index: probe.index, at: Date.now() } };
+  if (result.source === 'search') patch.foundQuizId = result.quizId;
+  if (result.quizTitle && !ctx.quizTitle) patch.quizTitle = result.quizTitle;
+  await patchCtx(tabId, patch, ctx);
+  return result;
+}
+
+async function onQuizId({ quizId }, tabId) {
+  const id = extractUuid(quizId);
+  if (!id) return { ignored: true };
+  const ctx = await getCtx(tabId);
+  // Un quiz embarqué de challenge prime : il marche même si le quiz est privé.
+  if (ctx.autoQuizId === id || ctx.autoQuizId?.startsWith('challenge-')) return ctx;
+  return patchCtx(tabId, { autoQuizId: id }, ctx);
+}
+
+async function onQuizTitle({ title }, tabId) {
+  const quizTitle = clip(title, 200);
+  const ctx = await getCtx(tabId);
+  if (!quizTitle || ctx.quizTitle === quizTitle) return ctx;
+  return patchCtx(tabId, { quizTitle }, ctx);
+}
+
+/** Début de partie (accueil / options de jeu) : précharge un modèle IA local, sans bloquer. */
+async function warmAi() {
+  warmUp(await getAiSettings()).catch(() => {});
+}
+
+/**
+ * @param trusted  clics réels (core/trusted-input.js) : Kahoot n'accepte que des événements isTrusted
+ */
+export function createKahootModule(trusted) {
+  // Retour au mode indication : plus aucune raison de rester attaché (le bandeau disparaît).
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.mode) return;
+    if (changes.mode.newValue === 'click') trusted.allowAgain();
+    else trusted.detachAll().catch(() => {});
+  });
+
+  return {
+    id: 'kahoot',
+    // Pages (frames) autorisées à parler à ce module.
+    frameUrl: /^https:\/\/(create\.)?kahoot\.it\//,
+    handlers: {
+      'prepare-click': trusted.prepare,
+      'trusted-click': trusted.click,
+      'game-options': async ({ randomAnswers }, tabId) => {
+        await warmAi();
+        return typeof randomAnswers === 'boolean' ? patchCtx(tabId, { answerOrderFixed: !randomAnswers }) : { ignored: true };
+      },
+      'quiz-id': onQuizId,
+      'quiz-title': onQuizTitle,
+      challenge: onChallenge,
+      question: onQuestion,
+      reset: async (_payload, tabId) => {
+        await warmAi();
+        return clearTab(tabId);
+      },
+    },
+    // Appelés par le popup, qui désigne l'onglet visé.
+    popupHandlers: {
+      status: async (_payload, tabId) => {
+        const [ctx, settings] = await Promise.all([getCtx(tabId), getSettings()]);
+        return { ctx, settings: publicSettings(settings) };
+      },
+    },
+    toggleMode: async () => {
+      const { mode = 'hint' } = await chrome.storage.local.get('mode');
+      await chrome.storage.local.set({ mode: mode === 'click' ? 'hint' : 'click' });
+    },
+    onTabRemoved: (tabId) => {
+      trusted.forgetTab(tabId);
+      clearTab(tabId).catch(() => {});
+    },
+  };
+}

@@ -2,7 +2,7 @@
 // Vérifié le 2026-12-02 : GET /rest/kahoots/{uuid} renvoie les questions avec choices[].correct
 // pour un quiz public ; un quiz privé répond 403/404.
 
-import { cleanApiText } from './text.js';
+import { cleanApiText } from '../../../core/lib/text.js';
 
 const CREATE_API = 'https://create.kahoot.it/rest';
 const PLAYER_API = 'https://kahoot.it/rest';

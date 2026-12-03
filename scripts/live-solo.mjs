@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fetchQuiz } from '../src/lib/kahoot-api.js';
+import { fetchQuiz } from '../src/games/kahoot/lib/kahoot-api.js';
 import { findChromium } from './chromium.mjs';
 import { debugCapture, playSelfPaced, report } from './live-common.mjs';
 

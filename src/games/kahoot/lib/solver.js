@@ -2,9 +2,9 @@
 // Les quatre premières donnent la VRAIE réponse ; l'IA devine, et n'est appelée qu'en dernier recours.
 
 import { fetchQuiz, searchQuizzes } from './kahoot-api.js';
-import { askLlm, providerLabel } from './llm.js';
+import { askLlm, providerLabel } from '../../../core/lib/llm.js';
 import { choicesAgree, findQuestion, resolveAnswers } from './matcher.js';
-import { clip, normalize } from './text.js';
+import { clip, normalize } from '../../../core/lib/text.js';
 
 const SEARCH_HITS_TRIED = 5;
 const SEARCH_LIMIT = 25;

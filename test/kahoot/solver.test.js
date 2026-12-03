@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSolver } from '../src/lib/solver.js';
-import { parseQuiz } from '../src/lib/kahoot-api.js';
-import { QUIZ_ID, quizJson, fakeFetch } from './helpers.js';
+import { createSolver } from '../../src/games/kahoot/lib/solver.js';
+import { parseQuiz } from '../../src/games/kahoot/lib/kahoot-api.js';
+import { QUIZ_ID, quizJson, fakeFetch } from '../helpers.js';
 
 const PRAGUE = { index: 0, text: 'In which country is Prague the capital?', choices: ['Poland', 'Czechia', 'Austria', 'Serbia'] };
 

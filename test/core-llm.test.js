@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_DEFAULTS, buildPrompt, parseAnswer, askLlm } from '../src/lib/llm.js';
+import { AI_DEFAULTS, buildPrompt, parseAnswer, askLlm } from '../src/core/lib/llm.js';
 import { fakeFetch } from './helpers.js';
 
 const PROBE = { text: 'Capitale de l’Australie ?', choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'] };
@@ -78,7 +78,7 @@ test('Ollama : keep_alive dans la requête ; warmUp ne concerne que le local', a
   const fetchFn = fakeFetch({ '/api/chat': reply.ollama('2'), '/api/generate': {} });
   await askLlm({ provider: 'ollama' }, PROBE, fetchFn);
   assert.equal(fetchFn.requests[0].body.keep_alive, '30m');
-  const { warmUp } = await import('../src/lib/llm.js');
+  const { warmUp } = await import('../src/core/lib/llm.js');
   assert.equal(await warmUp({ provider: 'ollama' }, fetchFn), true);
   assert.deepEqual(fetchFn.requests[1].body, { model: AI_DEFAULTS.ollamaModel, keep_alive: '30m' });
   assert.equal(await warmUp({ provider: 'openrouter', openrouterKey: 'k' }, fetchFn), false);

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, extractUuid, similarity, strict, cleanApiText } from '../src/lib/text.js';
-import { parseQuiz, fetchQuiz, fetchChallenge, searchQuizzes, KahootApiError } from '../src/lib/kahoot-api.js';
-import { choicesAgree, findQuestion, resolveAnswers } from '../src/lib/matcher.js';
-import { inspectChallenge } from '../src/lib/challenge.js';
-import { QUIZ_ID, quizJson, fakeFetch } from './helpers.js';
+import { normalize, extractUuid, similarity, strict, cleanApiText } from '../../src/core/lib/text.js';
+import { parseQuiz, fetchQuiz, fetchChallenge, searchQuizzes, KahootApiError } from '../../src/games/kahoot/lib/kahoot-api.js';
+import { choicesAgree, findQuestion, resolveAnswers } from '../../src/games/kahoot/lib/matcher.js';
+import { inspectChallenge } from '../../src/games/kahoot/lib/challenge.js';
+import { QUIZ_ID, quizJson, fakeFetch } from '../helpers.js';
 
 const quiz = parseQuiz(quizJson);
 

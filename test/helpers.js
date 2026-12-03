@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 export const QUIZ_ID = 'a4bcfee7-c296-41f5-bba0-db8df68ad82d';
-export const quizJson = JSON.parse(readFileSync(new URL('./fixtures/quiz-capitals.json', import.meta.url), 'utf8'));
+export const quizJson = JSON.parse(readFileSync(new URL('./kahoot/fixtures/quiz-capitals.json', import.meta.url), 'utf8'));
 
 /** Faux fetch : routes = { 'fragment-d-url': objetJson | numéroDeStatut }. */
 export function fakeFetch(routes) {

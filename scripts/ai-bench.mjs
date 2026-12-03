@@ -4,8 +4,8 @@
 //         (Ollama local testé s'il répond ; KH_CLAUDE_KEY_FILE pour Claude). Les clés ne sont jamais affichées.
 
 import { readFileSync } from 'node:fs';
-import { fetchQuiz } from '../src/lib/kahoot-api.js';
-import { askLlm } from '../src/lib/llm.js';
+import { fetchQuiz } from '../src/games/kahoot/lib/kahoot-api.js';
+import { askLlm } from '../src/core/lib/llm.js';
 
 const QUIZZES = ['5033b812-cbe9-4599-a171-bb1eaab53b48', 'fa88a233-1327-436a-9b45-d9b99378f807', 'a4bcfee7-c296-41f5-bba0-db8df68ad82d'];
 const MAX_QUESTIONS = Number(process.env.KH_BENCH_N) || 15;

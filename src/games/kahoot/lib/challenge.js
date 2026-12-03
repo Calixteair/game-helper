@@ -1,7 +1,7 @@
 // Le format JSON d'un challenge n'est pas documenté : on cherche en profondeur
 // soit un ID de quiz, soit directement un objet portant les questions.
 
-import { extractUuid } from './text.js';
+import { extractUuid } from '../../../core/lib/text.js';
 
 // Même liste que ID_KEYS dans interceptor.js (script MAIN sans import) : garder les deux alignées.
 export const QUIZ_ID_KEYS = ['quizId', 'kahootId', 'quizUuid'];

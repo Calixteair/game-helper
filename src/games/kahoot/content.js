@@ -26,41 +26,16 @@
   // Les tuiles apparaissent désactivées pendant l'intro de la question : on attend qu'elles s'activent.
   const ENABLE_POLL_MS = 150;
   const ENABLE_WAIT_MAX_MS = 15_000;
-  let prefs = { ...CLICK_DEFAULTS };
+  const prefs = GameHelper.watchPrefs(CLICK_DEFAULTS);
 
   let lastWsQuestion = null; // dernier événement « question » du WebSocket (fusionné par index)
   // Question en cours d'affichage : null tant qu'aucune tuile n'est visible.
   let current = null; // { key, index, retries }
   let lastUrl = null;
-  let alive = true;
 
-  // --- Communication avec le service worker ---
+  // --- Communication avec le service worker (file ordonnée : voir core/content/kit.js) ---
 
-  // File d'envoi : le SW fait du lire-modifier-écrire sur l'état de l'onglet, l'ordre doit être garanti.
-  let queue = Promise.resolve();
-  function send(type, payload = {}) {
-    const next = queue.then(() => rawSend(type, payload));
-    queue = next.catch(() => null);
-    return next;
-  }
-
-  async function rawSend(type, payload) {
-    if (!alive) return null;
-    try {
-      const response = await chrome.runtime.sendMessage({ type, payload });
-      if (!response?.ok) console.warn('[kahoot-helper]', type, response?.error);
-      return response?.ok ? response.result : null;
-    } catch (err) {
-      // Seule une extension rechargée/désinstallée est définitive ; un SW tué en route ne l'est pas.
-      if (!chrome.runtime?.id) {
-        alive = false;
-        console.warn('[kahoot-helper] extension rechargée : rechargez la page.');
-      } else {
-        console.warn('[kahoot-helper] échec transitoire :', err?.message);
-      }
-      return null;
-    }
-  }
+  const { send, rawSend } = GameHelper.createMessenger('kahoot');
 
   // --- Messages venant de interceptor.js (monde MAIN) ---
 
@@ -133,31 +108,8 @@
 
   // --- Affichage ---
 
-  function ensureStyle() {
-    if (document.getElementById('kh-style')) return;
-    const style = document.createElement('style');
-    style.id = 'kh-style';
-    style.textContent = `
-      .kh-correct { outline: 6px solid #22c55e !important; outline-offset: -6px; box-shadow: 0 0 24px #22c55e !important; }
-      #kh-badge { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; max-width: 320px;
-        padding: 8px 12px; border-radius: 10px; font: 600 13px/1.4 system-ui, sans-serif;
-        color: #fff; background: rgba(15, 23, 42, .88); pointer-events: none; }
-      #kh-badge[data-level="low"] { background: rgba(180, 83, 9, .92); }
-      #kh-badge[data-level="none"] { background: rgba(71, 85, 105, .9); }`;
-    document.documentElement.append(style);
-  }
-
-  function showBadge(text, level) {
-    ensureStyle();
-    let badge = document.getElementById('kh-badge');
-    if (!badge) {
-      badge = document.createElement('div');
-      badge.id = 'kh-badge';
-      document.documentElement.append(badge);
-    }
-    badge.textContent = text;
-    badge.dataset.level = level;
-  }
+  const HIGHLIGHT_CSS = '.kh-correct { outline: 6px solid #22c55e !important; outline-offset: -6px; box-shadow: 0 0 24px #22c55e !important; }';
+  const showBadge = (text, level) => GameHelper.badge.show(text, level);
 
   function clearHighlights() {
     document.querySelectorAll('.kh-correct').forEach((el) => el.classList.remove('kh-correct'));
@@ -165,9 +117,9 @@
 
   function render(result, tiles, note = '') {
     clearHighlights();
-    if (!result || result.disabled) return document.getElementById('kh-badge')?.remove();
+    if (!result || result.disabled) return GameHelper.badge.remove();
     if (!result.answers.length) return showBadge(`Pas de réponse — ${result.reason ?? 'inconnue'}`, 'none');
-    ensureStyle();
+    GameHelper.addStyle('kahoot-style', HIGHLIGHT_CSS);
     result.answers.forEach((i) => tiles[i]?.classList.add('kh-correct'));
     const pct = Math.round(result.confidence * 100);
     showBadge(`✔ ${result.texts.join(' / ')} · ${result.sourceLabel} · ${pct} %${note}`, result.reliable ? 'high' : 'low');
@@ -177,8 +129,7 @@
 
   function randomDelay() {
     const min = Math.max(0, Number(prefs.clickDelayMin) || 0);
-    const max = Math.max(min, Number(prefs.clickDelayMax) || min);
-    return Math.round(min + Math.random() * (max - min));
+    return GameHelper.randomBetween(min, Math.max(min, Number(prefs.clickDelayMax) || min));
   }
 
   /** Centre d'un élément dans le viewport (coordonnées CSS attendues par Input.dispatchMouseEvent). */
@@ -243,7 +194,7 @@
   function onTilesGone() {
     if (current && lastWsQuestion?.index === current.index) lastWsQuestion = null;
     current = null;
-    document.getElementById('kh-badge')?.remove();
+    GameHelper.badge.remove();
   }
 
   /** Échec (réseau, SW redémarré, ID saisi entre-temps) : on retente la même question, sans boucle. */
@@ -289,21 +240,9 @@
     }, wait);
   }
 
-  chrome.storage.local.get(Object.keys(CLICK_DEFAULTS)).then((stored) => {
-    prefs = { ...CLICK_DEFAULTS, ...stored };
-  }).catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
-    for (const [key, { newValue }] of Object.entries(changes)) {
-      if (key in CLICK_DEFAULTS) prefs[key] = newValue ?? CLICK_DEFAULTS[key];
-    }
-  });
-
   // Nos propres ajouts (badge, style) ne doivent pas relancer de scan.
-  const isOwnNode = (node) => typeof node?.id === 'string' && node.id.startsWith('kh-');
-  const isOwnMutation = (r) => isOwnNode(r.target) || [...r.addedNodes, ...r.removedNodes].every(isOwnNode);
   new MutationObserver((records) => {
-    if (!records.every(isOwnMutation)) scheduleScan();
+    if (!records.every(GameHelper.isOwnMutation)) scheduleScan();
   }).observe(document.documentElement, { childList: true, subtree: true });
   scheduleScan();
 })();
