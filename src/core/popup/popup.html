@@ -16,6 +16,7 @@
     <button type="button" role="tab" data-tab="wordle">Wordle</button>
     <button type="button" role="tab" data-tab="sudoku">Sudoku</button>
     <button type="button" role="tab" data-tab="minesweeper">Démineur</button>
+    <button type="button" role="tab" data-tab="g2048">2048</button>
     <button type="button" role="tab" data-tab="ai">IA</button>
   </nav>
   <p id="popup-error" class="muted error"></p>
@@ -169,6 +170,21 @@
     <label class="switch"><input type="checkbox" data-pref="msEnabled"> <span>Démineur actif</span></label>
     <p class="muted">Indication seule : 🟩 cases sûres, 🟥 mines certaines, 🟨 sinon la case la moins risquée
       (probabilité exacte). minesweeper.online détecte et signale les clics simulés : l'extension ne clique jamais.</p>
+  </section>
+  </div>
+
+  <div class="panel" data-panel="g2048" hidden>
+  <section>
+    <label class="switch"><input type="checkbox" data-pref="g2Enabled"> <span>2048 actif</span></label>
+  </section>
+  <section>
+    <h2>Mode <span class="muted inline">Alt+Maj+K pour basculer</span></h2>
+    <label class="radio"><input type="radio" name="g2Mode" data-pref="g2Mode" value="hint"> Indication (meilleure flèche)</label>
+    <label class="radio"><input type="radio" name="g2Mode" data-pref="g2Mode" value="type"> Auto (joue tout seul)</label>
+    <div class="grid">
+      <label>Délai min (ms)<input type="number" data-pref="g2DelayMin" min="0" max="10000" step="50"></label>
+      <label>Délai max (ms)<input type="number" data-pref="g2DelayMax" min="0" max="10000" step="50"></label>
+    </div>
   </section>
   </div>
 

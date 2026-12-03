@@ -30,7 +30,7 @@
   erreurs signalées, jeu auto ; E2E 4/4 (solution du site jamais transmise, vérifié).
 - ✅ **Démineur** (v0.8) : **indication seule** (choix de l'utilisateur : clics simulés détectés et remontés au serveur) ;
   déductions itérées + probabilités exactes, vérifiées sur 200 plateaux ; E2E 3/3 sans aucun événement envoyé.
-- **2048** (play2048.co) : canvas Pixi, état localStorage obfusqué (XOR + base64), `keydown` avec `e.code`.
+- ✅ **2048** (v0.9) : état obfusqué décodé, expectimax (≥ 1024 sur chaque partie simulée), auto via `e.code` ; E2E 2/2.
 - **Cémantix / Pédantix** : ⚠️ anti-automatisation (faux scores si soumission scriptée, fausse victoire sans Origin)
   → suggestions seulement, tu tapes ; modèle frWac (CC-BY, ~2 Go) trop lourd pour l'extension.
 
