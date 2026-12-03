@@ -3,12 +3,23 @@
 import { complete, parseWordList } from '../../core/lib/llm.js';
 import { getAiSettings } from '../../core/settings.js';
 import { loadList } from '../../core/dictionaries.js';
-import { cemantixGuesses, cemantixPrompt, frequentCandidates, pedantixPrompt, pedantixSkeleton } from './lib/hints.js';
+import {
+  cemantixGuesses, cemantixPrompt, frequentCandidates, pedantixPrompt, pedantixSkeleton, usableWords, WIKI_FREQUENT,
+} from './lib/hints.js';
 import { fold } from '../../core/lib/dictionary.js';
 
 const MAX_GUESSES = 500;
 const MAX_CELLS = 3000;
-const COMMON_POOL = 3000;
+let knownWords = null; // Map forme fold -> mot français accentué, pour écarter ce que le jeu refuserait
+
+async function frenchWords() {
+  if (!knownWords) {
+    const dict = await loadList('words', 'fr');
+    knownWords = new Map();
+    for (const w of dict?.words ?? []) if (!knownWords.has(fold(w))) knownWords.set(fold(w), w);
+  }
+  return knownWords;
+}
 const MIN_GAP_MS = 3000;
 const memo = new Map(); // prompt -> mots (un appel IA par état de partie)
 // Un seul appel IA à la fois, et seulement pour le DERNIER état demandé : si l'historique change pendant un
@@ -64,7 +75,7 @@ async function onCemantix(payload) {
   if (!guesses.length) return { suggestions: [], reason: 'fais un premier essai' };
   const tried = new Set(guesses.map((g) => fold(g.word)));
   const { words, reason, stale } = await aiWords(cemantixPrompt(guesses)).catch((err) => ({ words: [], reason: err.message }));
-  return { best: guesses[0], suggestions: notTried(words, tried), reason, stale };
+  return { best: guesses[0], suggestions: usableWords(words, await frenchWords(), tried), reason, stale };
 }
 
 function sanitizeCells(cells) {
@@ -72,6 +83,7 @@ function sanitizeCells(cells) {
   return cells.slice(0, MAX_CELLS).map((c) => ({
     length: Math.min(40, Math.max(1, Number(c?.length) || 1)),
     word: typeof c?.word === 'string' ? c.word.slice(0, 40) : undefined,
+    near: typeof c?.near?.word === 'string' && Number.isFinite(c.near.score) ? { word: c.near.word.slice(0, 40), score: c.near.score } : undefined,
     title: c?.title === true,
   }));
 }
@@ -82,11 +94,13 @@ async function onPedantix(payload) {
   const cells = sanitizeCells(payload.cells);
   if (!cells.length) return { frequent: [], ai: [], reason: 'article illisible' };
   const tried = new Set((Array.isArray(payload.tried) ? payload.tried.slice(-MAX_GUESSES) : []).map((w) => fold(String(w))));
-  const dict = await loadList('words', 'fr');
-  const frequent = frequentCandidates(dict ? dict.words.slice(0, COMMON_POOL) : [], cells, tried);
+  const frequent = frequentCandidates(WIKI_FREQUENT, cells, tried);
   const prompt = pedantixPrompt(pedantixSkeleton(cells.filter((c) => c.title)), pedantixSkeleton(cells.filter((c) => !c.title)));
   const { words, reason, stale } = await aiWords(prompt).catch((err) => ({ words: [], reason: err.message }));
-  return { frequent, ai: notTried(words, tried), reason, stale };
+  // Utile seulement si le mot a la longueur d'une case encore masquée.
+  const open = new Set(cells.filter((c) => !c.word).map((c) => c.length));
+  const ai = [...new Set(notTried(words, tried).map((w) => w.toLowerCase()))].filter((w) => open.has(w.length));
+  return { frequent, ai: ai.slice(0, 10), reason, stale };
 }
 
 export function createCertitudesModule() {

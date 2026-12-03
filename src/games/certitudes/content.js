@@ -17,15 +17,23 @@
     }
   }
 
-  /** Pédantix : cases de l'article (index = ordre des .w, comme le jeu) ; mot révélé si un essai l'a trouvé. */
+  /**
+   * Pédantix : cases de l'article (id = ordre des .w, comme le jeu). Historique { essai: [n°, { id: valeur }] } :
+   * valeur texte = mot trouvé ; valeur nombre = l'essai est PROCHE du mot de cette case (score, on garde le meilleur).
+   */
   function pedantixCells(stored) {
     const revealed = new Map();
-    for (const entry of Object.values(stored)) {
-      for (const [id, value] of Object.entries(entry?.[1] ?? {})) if (typeof value === 'string') revealed.set(id, value);
+    const near = new Map();
+    for (const [guess, entry] of Object.entries(stored)) {
+      for (const [id, value] of Object.entries(entry?.[1] ?? {})) {
+        if (typeof value === 'string') revealed.set(id, value);
+        else if (Number.isFinite(value) && !(near.get(id)?.score >= value)) near.set(id, { word: guess, score: value });
+      }
     }
     return [...document.querySelectorAll('.w')].map((el, i) => ({
-      length: Math.max(1, el.textContent.length - 2), // case masquée : longueur du mot + 2 espaces
+      length: Math.max(1, (el.wordLen ?? el.textContent.length - 2)), // case masquée : longueur du mot + 2 espaces
       word: revealed.get(String(i)),
+      near: revealed.has(String(i)) ? undefined : near.get(String(i)),
       title: el.classList.contains('h'),
     }));
   }
